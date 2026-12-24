@@ -29,6 +29,11 @@ class TeamFinderTest {
         assertTrue(withHuTao(0).reasons.none { "C6" in it })
     }
 
+    @Test fun `the most important constellation comes first`() {
+        val team = findTeams(account(listOf(char("Bennett", 1), char("Xiangling", 4), char("Xingqiu"), char("RaidenShogun"))), miniPack).teams.single()
+        assertEquals(listOf("Xiangling C4: Pyronado lasts 40% longer", "Bennett C1: His attack buff no longer needs low HP"), team.reasons.drop(1))
+    }
+
     @Test fun `a broken rule drops the team`() {
         assertTrue(find("Nahida", "Sucrose", "Zhongli", "KaedeharaKazuha").teams.isEmpty())
         assertEquals(1, find("Nahida", "Sucrose", "Zhongli", "Xingqiu").teams.size)

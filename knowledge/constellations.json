@@ -1,0 +1,360 @@
+{
+  "Aino": [
+    {"min": 1, "change": 9, "reason": "80 Elemental Mastery for herself and nearby active characters"},
+    {"min": 6, "change": 15, "reason": "Boosts the team's Electro-Charged, Bloom and Lunar reactions"}
+  ],
+  "Albedo": [
+    {"min": 1, "change": 5, "reason": "Flowers restore his energy"}
+  ],
+  "Alhaitham": [
+    {"min": 2, "change": 14, "reason": "Up to 200 Elemental Mastery"}
+  ],
+  "Alyosha": [
+    {"min": 2, "change": 12, "reason": "Burst lasts 6 s longer"}
+  ],
+  "Amber": [
+    {"min": 6, "change": 8, "reason": "15% attack for the team for 10 s"}
+  ],
+  "AratakiItto": [
+    {"min": 6, "change": 22, "reason": "70% crit damage, and half his charged attacks keep their stacks"}
+  ],
+  "Arlecchino": [
+    {"min": 1, "change": 20, "reason": "Stronger normal attacks that are hard to interrupt"},
+    {"min": 2, "change": 16, "reason": "Full-strength Directives right away"}
+  ],
+  "Barbara": [
+    {"min": 2, "change": 8, "reason": "15% Hydro damage for the active character"},
+    {"min": 6, "change": 8, "reason": "Revives a fallen teammate automatically"}
+  ],
+  "Beidou": [
+    {"min": 2, "change": 14, "reason": "Burst jumps to two more enemies"},
+    {"min": 6, "change": 10, "reason": "Burst lowers Electro resistance by 15%"}
+  ],
+  "Bennett": [
+    {"min": 1, "change": 16, "reason": "Attack buff works at any HP and is 20% stronger"},
+    {"min": 6, "change": 4, "reason": "15% Pyro damage and Pyro infusion for sword, claymore and polearm users; skip it if that breaks your team's reactions"}
+  ],
+  "Candace": [
+    {"min": 1, "change": 6, "reason": "Burst effect lasts longer"},
+    {"min": 6, "change": 20, "reason": "Burst also triggers extra Hydro waves"}
+  ],
+  "Chasca": [
+    {"min": 2, "change": 12, "reason": "Extra area damage per shot"}
+  ],
+  "Chevreuse": [
+    {"min": 1, "change": 7, "reason": "Restores energy when teammates trigger Overloaded"},
+    {"min": 2, "change": 6, "reason": "Extra explosions after her held skill"},
+    {"min": 6, "change": 22, "reason": "Heals the whole team and boosts Pyro and Electro damage"}
+  ],
+  "Chongyun": [
+    {"min": 2, "change": 8, "reason": "15% shorter cooldowns inside his field"}
+  ],
+  "Citlali": [
+    {"min": 1, "change": 12, "reason": "Extra flat damage for teammates"},
+    {"min": 2, "change": 22, "reason": "250 Elemental Mastery for shielded teammates"},
+    {"min": 6, "change": 20, "reason": "Large damage bonuses for the team"}
+  ],
+  "Clorinde": [
+    {"min": 2, "change": 13, "reason": "Bigger Electro bonus from reactions"}
+  ],
+  "Collei": [
+    {"min": 4, "change": 7, "reason": "60 Elemental Mastery for teammates"}
+  ],
+  "Columbina": [
+    {"min": 1, "change": 14, "reason": "Lunar effect triggers straight away"}
+  ],
+  "Cyno": [
+    {"min": 2, "change": 14, "reason": "Up to 50% Electro damage"}
+  ],
+  "Dahlia": [
+    {"min": 2, "change": 9, "reason": "25% stronger shield"},
+    {"min": 6, "change": 15, "reason": "Attack speed and a rescue from fatal damage"}
+  ],
+  "Dehya": [
+    {"min": 1, "change": 10, "reason": "More HP and extra damage from HP"},
+    {"min": 2, "change": 9, "reason": "Her field lasts 6 s longer"}
+  ],
+  "Diluc": [
+    {"min": 1, "change": 9, "reason": "15% more damage above half HP"}
+  ],
+  "Diona": [
+    {"min": 1, "change": 6, "reason": "Restores 15 energy after her burst"},
+    {"min": 2, "change": 8, "reason": "Stronger shield"},
+    {"min": 6, "change": 16, "reason": "Up to 200 Elemental Mastery inside her burst"}
+  ],
+  "Dori": [
+    {"min": 1, "change": 4, "reason": "One more follow-up shot"}
+  ],
+  "Durin": [
+    {"min": 2, "change": 15, "reason": "Elemental damage bonus for the team after reactions"}
+  ],
+  "Emilie": [
+    {"min": 2, "change": 13, "reason": "Lowers Dendro resistance"}
+  ],
+  "Escoffier": [
+    {"min": 1, "change": 18, "reason": "60% Cryo crit damage with four Hydro or Cryo members"}
+  ],
+  "Eula": [
+    {"min": 1, "change": 11, "reason": "30% Physical damage"}
+  ],
+  "Faruzan": [
+    {"min": 1, "change": 3, "reason": "One more arrow per skill"},
+    {"min": 2, "change": 9, "reason": "Burst lasts 6 s longer"},
+    {"min": 4, "change": 7, "reason": "Restores energy, easing her high needs"},
+    {"min": 6, "change": 30, "reason": "40% Anemo crit damage for the team and automatic vortexes"}
+  ],
+  "Fischl": [
+    {"min": 1, "change": 2, "reason": "Small extra hit while Oz is away"},
+    {"min": 6, "change": 22, "reason": "Oz stays longer and attacks alongside the active character"}
+  ],
+  "Freminet": [
+    {"min": 6, "change": 14, "reason": "Up to 36% crit damage"}
+  ],
+  "Furina": [
+    {"min": 1, "change": 15, "reason": "Starts her damage buff at 150 Fanfare"},
+    {"min": 2, "change": 20, "reason": "Reaches the full buff almost at once and gains HP"},
+    {"min": 6, "change": 18, "reason": "Becomes a strong on-field attacker who also heals"}
+  ],
+  "Gaming": [
+    {"min": 6, "change": 20, "reason": "20% crit rate and 40% crit damage on plunges"}
+  ],
+  "Ganyu": [
+    {"min": 1, "change": 13, "reason": "Lowers Cryo resistance by 15% and restores energy"},
+    {"min": 6, "change": 10, "reason": "A charged shot without charging"}
+  ],
+  "Gorou": [
+    {"min": 2, "change": 5, "reason": "Burst can last longer"},
+    {"min": 4, "change": 8, "reason": "Heals the active character"},
+    {"min": 6, "change": 24, "reason": "Up to 40% Geo crit damage for the team"}
+  ],
+  "HuTao": [
+    {"min": 1, "change": 18, "reason": "Charged attacks cost no stamina"},
+    {"min": 6, "change": 16, "reason": "Survives a fatal hit with 100% crit rate for 10 s"}
+  ],
+  "Iansan": [
+    {"min": 2, "change": 11, "reason": "30% attack for the active character while she is off-field"},
+    {"min": 6, "change": 15, "reason": "Buff lasts 3 s longer and adds damage"}
+  ],
+  "Illuga": [
+    {"min": 4, "change": 8, "reason": "200 defense for the active character"},
+    {"min": 6, "change": 16, "reason": "Crit bonuses for the team's Geo damage"}
+  ],
+  "Ineffa": [
+    {"min": 1, "change": 14, "reason": "Boosts the team's Lunar-Charged damage"}
+  ],
+  "Jean": [
+    {"min": 6, "change": 7, "reason": "35% less damage taken in her field"}
+  ],
+  "Kachina": [
+    {"min": 4, "change": 9, "reason": "Defense bonus for the active character"}
+  ],
+  "KaedeharaKazuha": [
+    {"min": 1, "change": 6, "reason": "Skill resets after his burst"},
+    {"min": 2, "change": 16, "reason": "200 Elemental Mastery for himself and the active character"},
+    {"min": 6, "change": 14, "reason": "Strong Anemo-infused normal attacks"}
+  ],
+  "Kaeya": [
+    {"min": 6, "change": 18, "reason": "One more icicle and 15 energy back"}
+  ],
+  "KamisatoAyato": [
+    {"min": 2, "change": 12, "reason": "50% max HP and more stacks"}
+  ],
+  "Kaveh": [
+    {"min": 4, "change": 10, "reason": "Blooms he triggers deal 60% more"}
+  ],
+  "Kinich": [
+    {"min": 2, "change": 16, "reason": "Lowers Dendro resistance by 30%"}
+  ],
+  "Kirara": [
+    {"min": 6, "change": 16, "reason": "12% elemental damage for the whole team"}
+  ],
+  "Klee": [
+    {"min": 2, "change": 13, "reason": "Mines lower enemy defense by 23%"},
+    {"min": 6, "change": 10, "reason": "Restores energy for the team"}
+  ],
+  "KujouSara": [
+    {"min": 1, "change": 6, "reason": "Skill comes back sooner"},
+    {"min": 2, "change": 10, "reason": "Leaves a second attack buff behind"},
+    {"min": 6, "change": 28, "reason": "60% Electro crit damage for buffed characters"}
+  ],
+  "KukiShinobu": [
+    {"min": 2, "change": 13, "reason": "Healing ring lasts 3 s longer, for more Hyperbloom"},
+    {"min": 6, "change": 8, "reason": "Survives a fatal hit and gains Elemental Mastery"}
+  ],
+  "LanYan": [
+    {"min": 4, "change": 8, "reason": "60 Elemental Mastery for the team"}
+  ],
+  "Lauma": [
+    {"min": 2, "change": 20, "reason": "Stronger Bloom buff for the team"}
+  ],
+  "Layla": [
+    {"min": 4, "change": 9, "reason": "Buffs the team's normal and charged attacks"}
+  ],
+  "Linnea": [
+    {"min": 2, "change": 16, "reason": "40% crit damage for Hydro and Geo teammates"}
+  ],
+  "Lisa": [
+    {"min": 6, "change": 6, "reason": "Applies Conductive on entry"}
+  ],
+  "Lyney": [
+    {"min": 1, "change": 12, "reason": "Two hats at once"},
+    {"min": 2, "change": 14, "reason": "Up to 60% crit damage"}
+  ],
+  "Mavuika": [
+    {"min": 2, "change": 22, "reason": "200 base attack and a strong effect in both forms"}
+  ],
+  "Mika": [
+    {"min": 6, "change": 14, "reason": "One more stack and Physical crit damage"}
+  ],
+  "Mitya": [
+    {"min": 2, "change": 15, "reason": "Lowers Cryo and Electro resistance by 20%"}
+  ],
+  "Mona": [
+    {"min": 1, "change": 9, "reason": "Stronger Hydro reactions for the team"}
+  ],
+  "Mualani": [
+    {"min": 1, "change": 16, "reason": "Much stronger first bite"}
+  ],
+  "Nahida": [
+    {"min": 2, "change": 22, "reason": "Dendro reactions can crit, and enemy defense drops"}
+  ],
+  "Navia": [
+    {"min": 2, "change": 15, "reason": "Up to 36% crit rate on her skill"}
+  ],
+  "Neuvillette": [
+    {"min": 1, "change": 20, "reason": "Starts with a full-power stack and is harder to interrupt"},
+    {"min": 2, "change": 18, "reason": "More crit damage on his beam"},
+    {"min": 6, "change": 22, "reason": "Longer beam with extra hits"}
+  ],
+  "Nicole": [
+    {"min": 2, "change": 17, "reason": "300 more attack from her buff"}
+  ],
+  "Nilou": [
+    {"min": 2, "change": 22, "reason": "Lowers Hydro and Dendro resistance by 35%"}
+  ],
+  "Ningguang": [
+    {"min": 1, "change": 10, "reason": "Normal attacks hit an area"},
+    {"min": 2, "change": 9, "reason": "Screen can be placed again right away"}
+  ],
+  "Noelle": [
+    {"min": 1, "change": 8, "reason": "Healing always triggers during her burst"},
+    {"min": 6, "change": 24, "reason": "Burst gains attack from another 50% of her defense"}
+  ],
+  "Ororon": [
+    {"min": 2, "change": 10, "reason": "Extra Electro damage bonus"},
+    {"min": 6, "change": 16, "reason": "Up to 30% attack for the active character"}
+  ],
+  "Qiqi": [
+    {"min": 2, "change": 3, "reason": "Small bonus against Cryo-affected enemies"},
+    {"min": 6, "change": 6, "reason": "Burst revives fallen teammates"}
+  ],
+  "RaidenShogun": [
+    {"min": 1, "change": 6, "reason": "Builds up Resolve faster"},
+    {"min": 2, "change": 28, "reason": "Burst ignores 60% of enemy defense"},
+    {"min": 6, "change": 14, "reason": "Shortens teammates' burst cooldowns"}
+  ],
+  "Rosaria": [
+    {"min": 2, "change": 10, "reason": "Burst lasts 4 s longer"},
+    {"min": 6, "change": 7, "reason": "Lowers Physical resistance by 20%"}
+  ],
+  "SangonomiyaKokomi": [
+    {"min": 1, "change": 6, "reason": "Extra hit at the end of her combo"},
+    {"min": 6, "change": 9, "reason": "40% Hydro damage for herself"}
+  ],
+  "Sayu": [
+    {"min": 1, "change": 5, "reason": "Burst heals and attacks at the same time"}
+  ],
+  "Sethos": [
+    {"min": 1, "change": 9, "reason": "15% crit rate on his main attack"},
+    {"min": 6, "change": 18, "reason": "Main attack refunds its energy"}
+  ],
+  "Shenhe": [
+    {"min": 1, "change": 12, "reason": "One more skill charge"},
+    {"min": 2, "change": 12, "reason": "Burst lasts 6 s longer with 15% Cryo crit damage"}
+  ],
+  "Sigewinne": [
+    {"min": 2, "change": 9, "reason": "A shield, and lower enemy Hydro resistance"}
+  ],
+  "Sucrose": [
+    {"min": 1, "change": 14, "reason": "Second skill charge, for more grouping and buffing"},
+    {"min": 6, "change": 13, "reason": "20% elemental damage for the whole team"}
+  ],
+  "Tartaglia": [
+    {"min": 1, "change": 9, "reason": "Melee stance is ready sooner"},
+    {"min": 2, "change": 4, "reason": "Energy when Riptide enemies fall"},
+    {"min": 6, "change": 18, "reason": "Burst resets his melee stance cooldown"}
+  ],
+  "Thoma": [
+    {"min": 6, "change": 14, "reason": "15% normal, charged and plunging damage for the team"}
+  ],
+  "Tighnari": [
+    {"min": 1, "change": 10, "reason": "15% crit rate on charged attacks"},
+    {"min": 6, "change": 18, "reason": "Faster charging and an extra arrow"}
+  ],
+  "Valeriy": [
+    {"min": 2, "change": 12, "reason": "100 Elemental Mastery for the team"}
+  ],
+  "Venti": [
+    {"min": 6, "change": 12, "reason": "Lowers Anemo and absorbed-element resistance by 20%"}
+  ],
+  "Wanderer": [
+    {"min": 2, "change": 15, "reason": "Up to 200% more burst damage"}
+  ],
+  "Wriothesley": [
+    {"min": 1, "change": 22, "reason": "Empowered punch far more often"},
+    {"min": 2, "change": 14, "reason": "Up to 200% more burst damage"}
+  ],
+  "Xiangling": [
+    {"min": 1, "change": 7, "reason": "Guoba lowers Pyro resistance by 15%"},
+    {"min": 2, "change": 2, "reason": "Small extra explosion on normal attacks"},
+    {"min": 4, "change": 18, "reason": "Pyronado lasts 40% longer, covering the whole rotation"},
+    {"min": 6, "change": 12, "reason": "15% Pyro damage for the whole team"}
+  ],
+  "Xianyun": [
+    {"min": 1, "change": 7, "reason": "One more skill charge"},
+    {"min": 2, "change": 13, "reason": "Stronger plunge buff"}
+  ],
+  "Xiao": [
+    {"min": 1, "change": 7, "reason": "One more skill charge"},
+    {"min": 2, "change": 5, "reason": "Charges energy faster off-field"}
+  ],
+  "Xilonen": [
+    {"min": 1, "change": 6, "reason": "Longer, cheaper Nightsoul state"},
+    {"min": 2, "change": 24, "reason": "Samples always active, with a buff for each element"}
+  ],
+  "Xingqiu": [
+    {"min": 1, "change": 6, "reason": "One more rain sword"},
+    {"min": 2, "change": 13, "reason": "Burst lasts 3 s longer and lowers Hydro resistance by 15%"},
+    {"min": 6, "change": 16, "reason": "Much stronger rain swords that also restore energy"}
+  ],
+  "YaeMiko": [
+    {"min": 2, "change": 13, "reason": "Totems start stronger with a wider range"},
+    {"min": 6, "change": 22, "reason": "Totems ignore 60% of enemy defense"}
+  ],
+  "Yanfei": [
+    {"min": 4, "change": 9, "reason": "Burst gives a strong shield"}
+  ],
+  "Yaoyao": [
+    {"min": 1, "change": 8, "reason": "15% Dendro damage for the active character"}
+  ],
+  "Yelan": [
+    {"min": 1, "change": 13, "reason": "One more skill charge"},
+    {"min": 2, "change": 15, "reason": "One more arrow per coordinated attack"},
+    {"min": 6, "change": 25, "reason": "Normal attacks become powerful Breakthrough Barbs"}
+  ],
+  "YumemizukiMizuki": [
+    {"min": 2, "change": 16, "reason": "Elemental damage bonus from her Elemental Mastery"},
+    {"min": 6, "change": 14, "reason": "The team's Swirl damage can crit"}
+  ],
+  "YunJin": [
+    {"min": 2, "change": 12, "reason": "15% normal attack damage for the team"},
+    {"min": 6, "change": 12, "reason": "12% attack speed for buffed characters"}
+  ],
+  "Zhongli": [
+    {"min": 2, "change": 12, "reason": "Burst also gives a shield"},
+    {"min": 6, "change": 6, "reason": "Shield heals from blocked damage"}
+  ],
+  "Zibai": [
+    {"min": 2, "change": 15, "reason": "30% more Lunar-Crystallize damage for the team"}
+  ]
+}

@@ -101,9 +101,10 @@ internal class Roster(members: List<TeamMember>, private val pack: Pack, private
         val reasons = buildList {
             val label = when { found.chemistry >= 85 -> "Excellent"; found.chemistry >= 75 -> "Strong"; else -> "Decent" }
             add("$label teamwork (${found.chemistry.roundToInt()} of 100)")
-            for (m in picked) for (e in pack.constellationEffects[m.key].orEmpty().sortedBy { it.min }) {
-                if (e.min <= m.constellation) add("${pack.characters.getValue(m.key).name} C${e.min}: ${e.reason}")
-            }
+            // The constellations that matter most come first.
+            picked.flatMap { m -> pack.constellationEffects[m.key].orEmpty().filter { it.min <= m.constellation }.map { m.key to it } }
+                .sortedByDescending { (_, effect) -> effect.change }
+                .forEach { (key, effect) -> add("${pack.characters.getValue(key).name} C${effect.min}: ${effect.reason}") }
         }
         val warnings = buildList {
             if (survival(found.ids) < MIN_SURVIVAL) add("No strong healer or shield, so you'll need to dodge well")
