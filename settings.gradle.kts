@@ -12,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "genshin-teams"
-include(":engine")
+include(":engine", ":app")
