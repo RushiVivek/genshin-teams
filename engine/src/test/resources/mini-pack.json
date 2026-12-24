@@ -1,0 +1,1021 @@
+{
+ "schema": 1,
+ "version": "mini",
+ "characters": {
+  "Bennett": {
+   "name": "Bennett",
+   "element": "pyro",
+   "weaponType": "sword",
+   "rarity": 4,
+   "ascensionStat": {
+    "key": "enerRech_",
+    "value": 26.7
+   },
+   "constellations": [
+    "Bennett C1",
+    "Bennett C2",
+    "Bennett C3",
+    "Bennett C4",
+    "Bennett C5",
+    "Bennett C6"
+   ],
+   "team": {
+    "survival": 9,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Xiangling": {
+   "name": "Xiangling",
+   "element": "pyro",
+   "weaponType": "polearm",
+   "rarity": 4,
+   "ascensionStat": null,
+   "constellations": [
+    "Xiangling C1",
+    "Xiangling C2",
+    "Xiangling C3",
+    "Xiangling C4",
+    "Xiangling C5",
+    "Xiangling C6"
+   ],
+   "team": {
+    "survival": 0,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Xingqiu": {
+   "name": "Xingqiu",
+   "element": "hydro",
+   "weaponType": "sword",
+   "rarity": 4,
+   "ascensionStat": null,
+   "constellations": [
+    "Xingqiu C1",
+    "Xingqiu C2",
+    "Xingqiu C3",
+    "Xingqiu C4",
+    "Xingqiu C5",
+    "Xingqiu C6"
+   ],
+   "team": {
+    "survival": 5,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Sucrose": {
+   "name": "Sucrose",
+   "element": "anemo",
+   "weaponType": "catalyst",
+   "rarity": 4,
+   "ascensionStat": null,
+   "constellations": [
+    "Sucrose C1",
+    "Sucrose C2",
+    "Sucrose C3",
+    "Sucrose C4",
+    "Sucrose C5",
+    "Sucrose C6"
+   ],
+   "team": {
+    "survival": 0,
+    "onField": true,
+    "offField": true,
+    "roles": [
+     "DPS"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "RaidenShogun": {
+   "name": "Raiden Shogun",
+   "element": "electro",
+   "weaponType": "polearm",
+   "rarity": 5,
+   "ascensionStat": {
+    "key": "enerRech_",
+    "value": 32.0
+   },
+   "constellations": [
+    "Raiden Shogun C1",
+    "Raiden Shogun C2",
+    "Raiden Shogun C3",
+    "Raiden Shogun C4",
+    "Raiden Shogun C5",
+    "Raiden Shogun C6"
+   ],
+   "team": {
+    "survival": 1,
+    "onField": true,
+    "offField": true,
+    "roles": [
+     "DPS"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "KaedeharaKazuha": {
+   "name": "Kaedehara Kazuha",
+   "element": "anemo",
+   "weaponType": "sword",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Kaedehara Kazuha C1",
+    "Kaedehara Kazuha C2",
+    "Kaedehara Kazuha C3",
+    "Kaedehara Kazuha C4",
+    "Kaedehara Kazuha C5",
+    "Kaedehara Kazuha C6"
+   ],
+   "team": {
+    "survival": 1,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Zhongli": {
+   "name": "Zhongli",
+   "element": "geo",
+   "weaponType": "polearm",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Zhongli C1",
+    "Zhongli C2",
+    "Zhongli C3",
+    "Zhongli C4",
+    "Zhongli C5",
+    "Zhongli C6"
+   ],
+   "team": {
+    "survival": 9,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "HuTao": {
+   "name": "Hu Tao",
+   "element": "pyro",
+   "weaponType": "polearm",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Hu Tao C1",
+    "Hu Tao C2",
+    "Hu Tao C3",
+    "Hu Tao C4",
+    "Hu Tao C5",
+    "Hu Tao C6"
+   ],
+   "team": {
+    "survival": 2,
+    "onField": true,
+    "offField": false,
+    "roles": [
+     "DPS"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Nahida": {
+   "name": "Nahida",
+   "element": "dendro",
+   "weaponType": "catalyst",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Nahida C1",
+    "Nahida C2",
+    "Nahida C3",
+    "Nahida C4",
+    "Nahida C5",
+    "Nahida C6"
+   ],
+   "team": {
+    "survival": 0,
+    "onField": true,
+    "offField": true,
+    "roles": [
+     "DPS"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "TravelerAnemo": {
+   "name": "Traveler (Anemo)",
+   "element": "anemo",
+   "weaponType": "sword",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Traveler (Anemo) C1",
+    "Traveler (Anemo) C2",
+    "Traveler (Anemo) C3",
+    "Traveler (Anemo) C4",
+    "Traveler (Anemo) C5",
+    "Traveler (Anemo) C6"
+   ],
+   "team": {
+    "survival": 0,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "TravelerGeo": {
+   "name": "Traveler (Geo)",
+   "element": "geo",
+   "weaponType": "sword",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Traveler (Geo) C1",
+    "Traveler (Geo) C2",
+    "Traveler (Geo) C3",
+    "Traveler (Geo) C4",
+    "Traveler (Geo) C5",
+    "Traveler (Geo) C6"
+   ],
+   "team": {
+    "survival": 0,
+    "onField": false,
+    "offField": true,
+    "roles": [
+     "Support"
+    ],
+    "tags": [],
+    "summary": ""
+   }
+  },
+  "Newcomer": {
+   "name": "Newcomer",
+   "element": "cryo",
+   "weaponType": "bow",
+   "rarity": 5,
+   "ascensionStat": null,
+   "constellations": [
+    "Newcomer C1",
+    "Newcomer C2",
+    "Newcomer C3",
+    "Newcomer C4",
+    "Newcomer C5",
+    "Newcomer C6"
+   ],
+   "team": null
+  }
+ },
+ "weapons": {
+  "AquilaFavonia": {
+   "name": "Aquila Favonia",
+   "weaponType": "sword",
+   "rarity": 5,
+   "secondary": {
+    "key": "physical_dmg_",
+    "value": 41.3
+   }
+  },
+  "SapwoodBlade": {
+   "name": "Sapwood Blade",
+   "weaponType": "sword",
+   "rarity": 4,
+   "secondary": {
+    "key": "enerRech_",
+    "value": 30.6
+   }
+  },
+  "DullBlade": {
+   "name": "Dull Blade",
+   "weaponType": "sword",
+   "rarity": 1,
+   "secondary": null
+  },
+  "StaffOfHoma": {
+   "name": "Staff of Homa",
+   "weaponType": "polearm",
+   "rarity": 5,
+   "secondary": {
+    "key": "critDMG_",
+    "value": 66.2
+   }
+  },
+  "TheCatch": {
+   "name": "\"The Catch\"",
+   "weaponType": "polearm",
+   "rarity": 4,
+   "secondary": {
+    "key": "enerRech_",
+    "value": 45.9
+   }
+  },
+  "DragonsBane": {
+   "name": "Dragon's Bane",
+   "weaponType": "polearm",
+   "rarity": 4,
+   "secondary": {
+    "key": "eleMas",
+    "value": 221
+   }
+  },
+  "SacrificialFragments": {
+   "name": "Sacrificial Fragments",
+   "weaponType": "catalyst",
+   "rarity": 4,
+   "secondary": {
+    "key": "eleMas",
+    "value": 221
+   }
+  },
+  "ThrillingTales": {
+   "name": "Thrilling Tales",
+   "weaponType": "catalyst",
+   "rarity": 3,
+   "secondary": {
+    "key": "hp_",
+    "value": 35.2
+   }
+  },
+  "FavoniusWarbow": {
+   "name": "Favonius Warbow",
+   "weaponType": "bow",
+   "rarity": 4,
+   "secondary": {
+    "key": "enerRech_",
+    "value": 61.3
+   }
+  },
+  "Rust": {
+   "name": "Rust",
+   "weaponType": "bow",
+   "rarity": 4,
+   "secondary": {
+    "key": "atk_",
+    "value": 41.3
+   }
+  }
+ },
+ "sets": {
+  "NoblesseOblige": {
+   "name": "Noblesse Oblige",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "burst"
+  },
+  "EmblemOfSeveredFate": {
+   "name": "Emblem of Severed Fate",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "enerRech_"
+  },
+  "CrimsonWitchOfFlames": {
+   "name": "Crimson Witch of Flames",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "pyro_dmg_"
+  },
+  "ViridescentVenerer": {
+   "name": "Viridescent Venerer",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "anemo_dmg_"
+  },
+  "GildedDreams": {
+   "name": "Gilded Dreams",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "eleMas"
+  },
+  "GladiatorsFinale": {
+   "name": "Gladiator's Finale",
+   "slots": [
+    "flower",
+    "plume",
+    "sands",
+    "goblet",
+    "circlet"
+   ],
+   "twoPiece": "atk_"
+  }
+ },
+ "builds": {
+  "Bennett": [
+   {
+    "name": "default",
+    "label": "(R) Healer",
+    "weapons": [
+     "AquilaFavonia",
+     "SapwoodBlade"
+    ],
+    "sets": [
+     "NoblesseOblige"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "enerRech_"
+    ],
+    "mainStats": {
+     "sands": [
+      "hp_",
+      "enerRech_"
+     ],
+     "goblet": [
+      "hp_"
+     ],
+     "circlet": [
+      "hp_",
+      "heal_"
+     ]
+    },
+    "substats": {
+     "hp_": 1,
+     "hp": 0.25,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 200,
+    "recommendedConstellation": 1
+   }
+  ],
+  "Xiangling": [
+   {
+    "name": "default",
+    "label": "(R) Burst DPS",
+    "weapons": [
+     "TheCatch",
+     "StaffOfHoma",
+     "DragonsBane"
+    ],
+    "sets": [
+     "EmblemOfSeveredFate"
+    ],
+    "altSets": [
+     "CrimsonWitchOfFlames"
+    ],
+    "comboEffects": [
+     "pyro_dmg_",
+     "burst",
+     "enerRech_",
+     "atk_"
+    ],
+    "mainStats": {
+     "sands": [
+      "enerRech_",
+      "atk_"
+     ],
+     "goblet": [
+      "pyro_dmg_"
+     ],
+     "circlet": [
+      "critRate_",
+      "critDMG_"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1,
+     "atk_": 0.75,
+     "atk": 0.25,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 180,
+    "recommendedConstellation": 4
+   }
+  ],
+  "Xingqiu": [
+   {
+    "name": "default",
+    "label": "(R) Burst DPS",
+    "weapons": [
+     "SapwoodBlade",
+     "AquilaFavonia"
+    ],
+    "sets": [
+     "EmblemOfSeveredFate"
+    ],
+    "altSets": [
+     "NoblesseOblige"
+    ],
+    "comboEffects": [
+     "burst",
+     "enerRech_"
+    ],
+    "mainStats": {
+     "sands": [
+      "atk_",
+      "enerRech_"
+     ],
+     "goblet": [
+      "hydro_dmg_"
+     ],
+     "circlet": [
+      "critRate_",
+      "critDMG_"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1,
+     "atk_": 0.75,
+     "atk": 0.25,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 180,
+    "recommendedConstellation": 0
+   }
+  ],
+  "Sucrose": [
+   {
+    "name": "default",
+    "label": "(R) Swirl",
+    "weapons": [
+     "SacrificialFragments",
+     "ThrillingTales"
+    ],
+    "sets": [
+     "ViridescentVenerer"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "eleMas"
+    ],
+    "mainStats": {
+     "sands": [
+      "eleMas"
+     ],
+     "goblet": [
+      "eleMas"
+     ],
+     "circlet": [
+      "eleMas"
+     ]
+    },
+    "substats": {
+     "eleMas": 1,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 160,
+    "recommendedConstellation": 0
+   }
+  ],
+  "RaidenShogun": [
+   {
+    "name": "default",
+    "label": "(R) Burst DPS",
+    "weapons": [
+     "TheCatch",
+     "StaffOfHoma"
+    ],
+    "sets": [
+     "EmblemOfSeveredFate"
+    ],
+    "altSets": [
+     "NoblesseOblige"
+    ],
+    "comboEffects": [
+     "enerRech_",
+     "burst",
+     "atk_"
+    ],
+    "mainStats": {
+     "sands": [
+      "atk_",
+      "enerRech_"
+     ],
+     "goblet": [
+      "electro_dmg_",
+      "atk_"
+     ],
+     "circlet": [
+      "critRate_",
+      "critDMG_"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1,
+     "atk_": 0.75,
+     "atk": 0.25,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 200,
+    "recommendedConstellation": 0
+   },
+   {
+    "name": "shogunHyperbloom",
+    "label": "Hyperbloom",
+    "weapons": [
+     "DragonsBane"
+    ],
+    "sets": [
+     "GildedDreams"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "eleMas"
+    ],
+    "mainStats": {
+     "sands": [
+      "eleMas"
+     ],
+     "goblet": [
+      "eleMas"
+     ],
+     "circlet": [
+      "eleMas"
+     ]
+    },
+    "substats": {
+     "eleMas": 1,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 100,
+    "recommendedConstellation": 0
+   }
+  ],
+  "KaedeharaKazuha": [
+   {
+    "name": "default",
+    "label": "(R) Swirl",
+    "weapons": [
+     "SapwoodBlade",
+     "AquilaFavonia"
+    ],
+    "sets": [
+     "ViridescentVenerer"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "eleMas"
+    ],
+    "mainStats": {
+     "sands": [
+      "eleMas"
+     ],
+     "goblet": [
+      "eleMas"
+     ],
+     "circlet": [
+      "eleMas"
+     ]
+    },
+    "substats": {
+     "eleMas": 1,
+     "enerRech_": 0.5
+    },
+    "energyTarget": 160,
+    "recommendedConstellation": 0
+   }
+  ],
+  "Zhongli": [
+   {
+    "name": "default",
+    "label": "(R) Shield",
+    "weapons": [
+     "StaffOfHoma"
+    ],
+    "sets": [
+     "NoblesseOblige"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "hp_"
+    ],
+    "mainStats": {
+     "sands": [
+      "hp_"
+     ],
+     "goblet": [
+      "hp_"
+     ],
+     "circlet": [
+      "hp_"
+     ]
+    },
+    "substats": {
+     "hp_": 1,
+     "hp": 0.25
+    },
+    "energyTarget": 100,
+    "recommendedConstellation": 0
+   }
+  ],
+  "HuTao": [
+   {
+    "name": "default",
+    "label": "(R) Charged DPS",
+    "weapons": [
+     "StaffOfHoma",
+     "DragonsBane"
+    ],
+    "sets": [
+     "CrimsonWitchOfFlames"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "pyro_dmg_",
+     "hp_"
+    ],
+    "mainStats": {
+     "sands": [
+      "hp_",
+      "eleMas"
+     ],
+     "goblet": [
+      "pyro_dmg_"
+     ],
+     "circlet": [
+      "critRate_",
+      "critDMG_"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1,
+     "hp_": 0.75,
+     "hp": 0.25,
+     "eleMas": 0.75
+    },
+    "energyTarget": 100,
+    "recommendedConstellation": 0
+   }
+  ],
+  "Nahida": [
+   {
+    "name": "default",
+    "label": "(R) Skill",
+    "weapons": [
+     "SacrificialFragments"
+    ],
+    "sets": [
+     "GildedDreams"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "eleMas"
+    ],
+    "mainStats": {
+     "sands": [
+      "eleMas"
+     ],
+     "goblet": [
+      "eleMas",
+      "dendro_dmg_"
+     ],
+     "circlet": [
+      "critRate_",
+      "critDMG_",
+      "eleMas"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1,
+     "eleMas": 0.75
+    },
+    "energyTarget": 100,
+    "recommendedConstellation": 0
+   }
+  ],
+  "TravelerAnemo": [
+   {
+    "name": "default",
+    "label": "(R) Swirl",
+    "weapons": [
+     "SapwoodBlade"
+    ],
+    "sets": [
+     "ViridescentVenerer"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "eleMas"
+    ],
+    "mainStats": {
+     "sands": [
+      "eleMas"
+     ],
+     "goblet": [
+      "eleMas"
+     ],
+     "circlet": [
+      "eleMas"
+     ]
+    },
+    "substats": {
+     "eleMas": 1
+    },
+    "energyTarget": 160,
+    "recommendedConstellation": 0
+   }
+  ],
+  "TravelerGeo": [
+   {
+    "name": "default",
+    "label": "(R) Burst",
+    "weapons": [
+     "SapwoodBlade"
+    ],
+    "sets": [
+     "NoblesseOblige"
+    ],
+    "altSets": [],
+    "comboEffects": [
+     "burst"
+    ],
+    "mainStats": {
+     "sands": [
+      "atk_"
+     ],
+     "goblet": [
+      "geo_dmg_"
+     ],
+     "circlet": [
+      "critRate_"
+     ]
+    },
+    "substats": {
+     "critRate_": 1,
+     "critDMG_": 1
+    },
+    "energyTarget": 160,
+    "recommendedConstellation": 0
+   }
+  ]
+ },
+ "pairScores": {
+  "Bennett": {
+   "Xiangling": 10,
+   "Xingqiu": 9,
+   "Sucrose": 8,
+   "RaidenShogun": 9,
+   "KaedeharaKazuha": 9,
+   "Zhongli": 7,
+   "HuTao": 3,
+   "Nahida": 5,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "Xiangling": {
+   "Xingqiu": 10,
+   "Sucrose": 9,
+   "RaidenShogun": 10,
+   "KaedeharaKazuha": 9,
+   "Zhongli": 7,
+   "HuTao": 7,
+   "Nahida": 7,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "Xingqiu": {
+   "Sucrose": 9,
+   "RaidenShogun": 9,
+   "KaedeharaKazuha": 8,
+   "Zhongli": 8,
+   "HuTao": 10,
+   "Nahida": 10,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "Sucrose": {
+   "RaidenShogun": 7,
+   "KaedeharaKazuha": 7,
+   "Zhongli": 7,
+   "HuTao": 7,
+   "Nahida": 7,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "RaidenShogun": {
+   "KaedeharaKazuha": 7,
+   "Zhongli": 7,
+   "HuTao": 7,
+   "Nahida": 9,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "KaedeharaKazuha": {
+   "Zhongli": 7,
+   "HuTao": 7,
+   "Nahida": 7,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "Zhongli": {
+   "HuTao": 9,
+   "Nahida": 7,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "HuTao": {
+   "Nahida": 5,
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "Nahida": {
+   "TravelerAnemo": 7,
+   "TravelerGeo": 7
+  },
+  "TravelerAnemo": {
+   "TravelerGeo": 8
+  }
+ },
+ "rules": [
+  {
+   "character": "Nahida",
+   "needs": [
+    {
+     "elements": [
+      "hydro",
+      "electro"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "constellationEffects": {
+  "Bennett": [
+   {
+    "min": 1,
+    "change": 12,
+    "reason": "His attack buff no longer needs low HP"
+   }
+  ],
+  "Xiangling": [
+   {
+    "min": 4,
+    "change": 15,
+    "reason": "Pyronado lasts 40% longer"
+   }
+  ],
+  "HuTao": [
+   {
+    "min": 6,
+    "change": 6,
+    "reason": "Survives a fatal hit",
+    "pairs": {
+     "Bennett": 9
+    }
+   }
+  ]
+ }
+}
