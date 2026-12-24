@@ -33,25 +33,28 @@ private val EXAMPLE = listOf("Varka", "Durin", "Nicole", "Prune")
 
 /** Shown on every tab until there is an account to work with. */
 @Composable
-fun StartHere(pack: Pack, actions: Actions) = Column(
+fun StartHere(app: AppViewModel, state: AppState, actions: Actions) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 8.dp, 20.dp, 24.dp),
 ) {
-    PartyStrip(EXAMPLE.mapNotNull { key -> pack.characters[key]?.let { TeamMember(key, if (it.rarity == 4) 6 else 0, 0, 0.0) } }, pack)
+    PartyStrip(EXAMPLE.mapNotNull { key -> app.pack.characters[key]?.let { TeamMember(key, if (it.rarity == 4) 6 else 0, 0, 0.0) } }, app.pack)
     Quiet("An example: Varka with Hexerei teammates", Modifier.padding(top = 8.dp, bottom = 24.dp))
     Text("See the best teams you can build", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(8.dp))
-    Quiet("Add your characters, weapons and artifacts. Your account stays on this phone.")
+    Quiet("Log in to HoYoLAB to load your characters, constellations and the gear they wear. Your account stays on this phone.")
     Spacer(Modifier.height(24.dp))
-    Button(actions.importFile, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Import a scan file") }
+    SyncButton(app, state.hoyolab, actions, Modifier.fillMaxWidth().heightIn(min = 52.dp))
+    syncStatus(state.hoyolab)?.let { Quiet(it, Modifier.padding(top = 4.dp)) }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton({ actions.open("pick-character") }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Add characters by hand") }
+    OutlinedButton(actions.importFile, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Import a scan file") }
+    Spacer(Modifier.height(8.dp))
+    TextButton({ actions.open("pick-character") }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Add characters by hand") }
     Spacer(Modifier.height(16.dp))
-    Quiet("Scan files are the GOOD format that Genshin scanners export.")
+    Quiet("Scan files also have your spare weapons and artifacts. They are the GOOD format that Genshin scanners export.")
 }
 
 @Composable
 fun TeamsScreen(app: AppViewModel, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(app.pack, actions)
+    if (state.account.characters.isEmpty()) return StartHere(app, state, actions)
     val search = state.search ?: return
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         item { FilterBar(app, state, actions) }

@@ -14,6 +14,8 @@ data class OwnedCharacter(
 @Serializable
 data class OwnedWeapon(
     val id: String, val key: String, val level: Int, val ascension: Int, val refinement: Int, val location: String? = null,
+    /** Typed in by the player, so the level may be off. */
+    val byHand: Boolean = false,
 )
 
 @Serializable

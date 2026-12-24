@@ -7,6 +7,12 @@ import app.genshinteams.engine.gear.planGear
 import app.genshinteams.engine.good.ImportResult
 import app.genshinteams.engine.good.exportGood
 import app.genshinteams.engine.good.importGood
+import app.genshinteams.engine.hoyolab.GameAccount
+import app.genshinteams.engine.hoyolab.HoyolabClient
+import app.genshinteams.engine.hoyolab.HoyolabException
+import app.genshinteams.engine.hoyolab.Problem
+import app.genshinteams.engine.hoyolab.ascensionFor
+import app.genshinteams.engine.hoyolab.mergeSync
 import app.genshinteams.engine.model.Account
 import app.genshinteams.engine.model.OwnedCharacter
 import app.genshinteams.engine.model.OwnedWeapon
@@ -32,6 +38,17 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 
+data class HoyolabState(
+    /** The game account that is synced. Null when logged out. */
+    val account: GameAccount? = null,
+    /** Several game accounts were found, and the player has to pick one. */
+    val choices: List<GameAccount> = emptyList(),
+    val lastSync: Long? = null,
+    val syncing: Boolean = false,
+    /** HoYoLAB won't answer until the player passes its security check. */
+    val needsCheck: Boolean = false,
+)
+
 data class AppState(
     val loading: Boolean = true,
     val account: Account = Account(),
@@ -45,10 +62,14 @@ data class AppState(
     /** A file that was read, waiting for "Replace your current account?" */
     val pendingImport: Account? = null,
     val message: String? = null,
+    val hoyolab: HoyolabState = HoyolabState(),
 )
 
 class AppViewModel(
     private val store: AccountStore, val pack: Pack, private val worker: CoroutineDispatcher,
+    private val hoyolab: HoyolabClient, private val sessions: SessionStore, private val network: CoroutineDispatcher,
+    /** Makes the login page forget who logged in. */
+    private val forgetLogin: () -> Unit = {},
 ) : ViewModel() {
     private val mutable = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutable.asStateFlow()
@@ -57,12 +78,18 @@ class AppViewModel(
     private val saving = CoroutineScope(SupervisorJob() + worker.limitedParallelism(1))
     private var suggesting: Job? = null
     private var pendingUnknown = 0
+    private var session: Session? = null
+    /** Logged in, but the game account isn't chosen yet. */
+    private var chosenCookie: String? = null
+    private var syncing: Job? = null
 
     private val loading: Job
 
     init {
         loading = viewModelScope.launch {
             val (account, filters) = withContext(worker) { store.load() to store.loadFilters() }
+            session = withContext(worker) { sessions.load() }
+            showSession()
             val message = store.damagedCopy?.let { "Your saved account was damaged, so it couldn't be opened. Import it again to continue." }
             mutable.update { it.copy(loading = false, account = account, filters = filters, message = message) }
             suggest()
@@ -91,9 +118,102 @@ class AppViewModel(
         if (!owned.containsAll(filters.locked)) keepFilters(filters.copy(locked = filters.locked intersect owned))
         keep(account)
         val count = "Imported ${account.characters.size} characters, ${account.weapons.size} weapons and ${account.artifacts.size} artifacts."
-        val items = if (pendingUnknown == 1) "1 item is" else "$pendingUnknown items are"
-        say(if (pendingUnknown == 0) count else "$count $items too new for this app's data and won't be used in teams yet.")
+        say(count + tooNew(pendingUnknown))
     }
+
+    private fun tooNew(items: Int) = when (items) {
+        0 -> ""
+        1 -> " 1 item is too new for this app's data and won't be used in teams yet."
+        else -> " $items items are too new for this app's data and won't be used in teams yet."
+    }
+
+    /** [cookie] comes from [app.genshinteams.engine.hoyolab.loginCookie]. */
+    fun loggedIn(cookie: String) = talk {
+        val accounts = withContext(network) { hoyolab.gameAccounts(cookie) }
+        chosenCookie = cookie
+        when (accounts.size) {
+            0 -> {
+                endSession()
+                say("This HoYoLAB account has no Genshin account on the America, Europe, Asia or TW, HK, MO servers.")
+            }
+            1 -> startSession(cookie, accounts.single())
+            else -> showHoyolab { HoyolabState(choices = accounts) }
+        }
+    }
+
+    fun chooseGameAccount(account: GameAccount) {
+        val cookie = chosenCookie ?: return
+        talk { startSession(cookie, account) }
+    }
+
+    fun sync() = talk { session?.let { fetch(it) } }
+
+    /** The account stays. Only the login is erased. */
+    fun logOut() {
+        syncing?.cancel()
+        endSession()
+    }
+
+    fun checkDismissed() = showHoyolab { it.copy(needsCheck = false) }
+
+    private suspend fun startSession(cookie: String, account: GameAccount) {
+        chosenCookie = null
+        remember(Session(cookie, account))
+        showHoyolab { it.copy(syncing = true) }
+        fetch(session!!)
+    }
+
+    private suspend fun fetch(from: Session) {
+        val synced = withContext(network) { hoyolab.characters(from.cookie, from.account.uid, from.account.server) }
+        keep(mergeSync(state.value.account, synced))
+        remember(Session(from.cookie, from.account, System.currentTimeMillis()))
+        val count = if (synced.characters.size == 1) "Synced 1 character." else "Synced ${synced.characters.size} characters."
+        say(count + tooNew(synced.unknownKeys.size))
+    }
+
+    /** One conversation with HoYoLAB at a time. A newer one replaces it. */
+    private fun talk(conversation: suspend () -> Unit) {
+        syncing?.cancel()
+        showHoyolab { it.copy(syncing = true, needsCheck = false) }
+        syncing = viewModelScope.launch {
+            loading.join()
+            try {
+                conversation()
+            } catch (e: HoyolabException) {
+                when (e.problem) {
+                    Problem.LoggedOut -> endSession()
+                    Problem.SecurityCheck -> showHoyolab { it.copy(needsCheck = session != null) }
+                    else -> {}
+                }
+                if (!state.value.hoyolab.needsCheck) say(e.message!!)
+            }
+            showHoyolab { it.copy(syncing = false) }
+        }
+    }
+
+    private fun remember(next: Session) {
+        session = next
+        showSession()
+        saving.launch {
+            try { sessions.save(next) } catch (e: IOException) { say("Your HoYoLAB login couldn't be saved, so you'll have to log in again next time.") }
+        }
+    }
+
+    private fun endSession() {
+        session = null
+        chosenCookie = null
+        showHoyolab { HoyolabState() }
+        forgetLogin()
+        saving.launch {
+            try { sessions.clear() } catch (e: IOException) { say("Your HoYoLAB login couldn't be erased. Clear this app's storage in Android's settings.") }
+        }
+    }
+
+    private fun showSession() = showHoyolab { it.copy(account = session?.account, choices = emptyList(), lastSync = session?.lastSync) }
+    private fun showHoyolab(change: (HoyolabState) -> HoyolabState) = mutable.update { it.copy(hoyolab = change(it.hoyolab)) }
+
+    /** For opening HoYoLAB's security check already logged in. */
+    fun loginForCheck(): String? = session?.cookie
 
     fun cancelImport() = mutable.update { it.copy(pendingImport = null) }
 
@@ -122,7 +242,7 @@ class AppViewModel(
     }
 
     fun addWeapon(key: String, level: Int, refinement: Int) =
-        edit { it.copy(weapons = it.weapons + OwnedWeapon(UUID.randomUUID().toString(), key, level, ascensionFor(level), refinement)) }
+        edit { it.copy(weapons = it.weapons + OwnedWeapon(UUID.randomUUID().toString(), key, level, ascensionFor(level), refinement, byHand = true)) }
 
     fun removeWeapon(id: String) = edit { it.copy(weapons = it.weapons.filter { w -> w.id != id }) }
 
@@ -174,6 +294,3 @@ class AppViewModel(
         }
     }
 }
-
-/** The lowest ascension that allows [level]. */
-fun ascensionFor(level: Int): Int = listOf(20, 40, 50, 60, 70, 80).count { level > it }

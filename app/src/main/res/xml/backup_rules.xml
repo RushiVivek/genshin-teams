@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Only what the player made: never the HoYoLAB login or the login page's cookies. -->
+<full-backup-content>
+    <include domain="file" path="account.json" />
+    <include domain="file" path="filters.json" />
+</full-backup-content>

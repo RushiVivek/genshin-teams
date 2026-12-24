@@ -102,18 +102,20 @@ fun AppUi(app: AppViewModel) {
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             // Keeps its height so the list doesn't jump.
-            if (state.working || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp)) else Spacer(Modifier.height(3.dp))
+            if (state.working || state.loading || state.hoyolab.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp)) else Spacer(Modifier.height(3.dp))
             if (!state.loading) holder.SaveableStateProvider(place ?: tab.name) {
                 if (place != null) Place(place, app, state, actions)
                 else when (tab) {
                     Tab.Teams -> TeamsScreen(app, state, actions)
-                    Tab.Abyss -> AbyssScreen(app.pack, state, actions)
-                    Tab.Upgrades -> UpgradesScreen(app.pack, state, actions)
+                    Tab.Abyss -> AbyssScreen(app, state, actions)
+                    Tab.Upgrades -> UpgradesScreen(app, state, actions)
                     Tab.Account -> AccountScreen(app, state, actions)
                 }
             }
         }
     }
+
+    HoyolabDialogs(app, state.hoyolab, actions)
 
     state.pendingImport?.let { incoming ->
         AlertDialog(
@@ -137,7 +139,7 @@ private fun TabLabel(text: String) {
 }
 
 private fun placeTitle(place: String) = when (place.substringBefore(':')) {
-    "filters" -> "Choose characters"; "settings" -> "Settings"; "license" -> "License"; "team", "abyss" -> "Team"
+    "filters" -> "Choose characters"; "settings" -> "Settings"; "login" -> "HoYoLAB login"; "security-check" -> "Security check"; "license" -> "License"; "team", "abyss" -> "Team"
     "pick-character" -> "Add a character"; "pick-weapon" -> "Add a weapon"; "character" -> "Character"; else -> "Weapon"
 }
 
@@ -146,7 +148,9 @@ private fun Place(place: String, app: AppViewModel, state: app.genshinteams.AppS
     val detail = place.substringAfter(':', "")
     when (place.substringBefore(':')) {
         "filters" -> FiltersScreen(app, state)
-        "settings" -> SettingsScreen(app.pack, actions)
+        "settings" -> SettingsScreen(app, state, actions)
+        "login" -> LoginScreen(app, actions)
+        "security-check" -> SecurityCheckScreen(app, actions)
         "license" -> LicenseScreen(detail)
         "team" -> TeamScreen(app, state, state.search?.teams?.find { teamId(it) == detail }, null)
         "abyss" -> state.abyss.let { plan ->

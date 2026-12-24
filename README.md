@@ -8,14 +8,17 @@ An Android app that suggests teams, weapons and artifacts from what you own in G
 
 Scores are guidance based on known team chemistry, constellations and how built your characters are. They are not damage simulations.
 
-Your account stays on your phone. The app has no internet permission, ads or tracking.
+Your account stays on your phone. The app connects only to HoYoLAB, when you log in or sync, and has no ads or tracking.
+You log in on HoYoLAB's own page. The login is stored encrypted, left out of backups and erased when you log out. HoYoLAB
+sync is unofficial and works for the America, Europe, Asia and TW, HK, MO servers.
 
 ## Install
 
 1. On your phone (Android 10 or newer), download the APK from the latest [release](../../releases/latest).
 2. Open it and allow installing from your browser if Android asks.
 
-Add your account by hand, or import a scan file in the GOOD format.
+Log in to HoYoLAB to load your characters and the gear they wear. Spare artifacts only come from a scan file in the GOOD
+format. You can also add characters and weapons by hand.
 
 ## Build
 

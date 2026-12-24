@@ -15,14 +15,16 @@ import app.genshinteams.engine.model.Slot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
+import app.genshinteams.AppViewModel
 import app.genshinteams.engine.pack.Pack
 import app.genshinteams.engine.plan.Upgrade
 import app.genshinteams.engine.score.Team
 import kotlin.math.roundToInt
 
 @Composable
-fun AbyssScreen(pack: Pack, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(pack, actions)
+fun AbyssScreen(app: AppViewModel, state: AppState, actions: Actions) {
+    val pack = app.pack
+    if (state.account.characters.isEmpty()) return StartHere(app, state, actions)
     val plan = state.abyss
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         if (plan == null) item {
@@ -42,8 +44,9 @@ private fun Half(title: String, team: Team, pack: Pack, open: () -> Unit) = Colu
 }
 
 @Composable
-fun UpgradesScreen(pack: Pack, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(pack, actions)
+fun UpgradesScreen(app: AppViewModel, state: AppState, actions: Actions) {
+    val pack = app.pack
+    if (state.account.characters.isEmpty()) return StartHere(app, state, actions)
     val upgrades = state.upgrades ?: return Quiet("Working out what to do next…", Modifier.padding(16.dp))
     val builds = upgrades.filterIsInstance<Upgrade.Build>().filter { it.gain.roundToInt() >= 1 }
     val farms = upgrades.filterIsInstance<Upgrade.Farm>()

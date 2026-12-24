@@ -38,7 +38,8 @@ sometimes on Linux, and have no Windows PC.
   it is unofficial, it decrypts a copy of game traffic, and account risk is low but not zero. The VPN
   covers only Genshin and stops when the scan finishes. Other VPNs are paused while it runs.
 - **Merging:** a sync updates characters and equipped gear and keeps known spare gear. A full scan or
-  import replaces all gear. Corrections made by hand win until you clear them **(my call)**.
+  import replaces all gear. A sync also replaces what you typed in by hand
+  for characters HoYoLAB lists, so typing an account in first does no harm **(my call, changed in part 2)**.
 
 ## Suggestions
 **Team knowledge** is data, not code. Pair scores (how well two characters work together) and builds

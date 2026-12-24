@@ -7,6 +7,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import app.genshinteams.engine.good.exportGood
+import app.genshinteams.engine.hoyolab.HoyolabClient
 import app.genshinteams.engine.model.Account
 import app.genshinteams.engine.pack.*
 import app.genshinteams.engine.model.OwnedArtifact
@@ -35,10 +36,11 @@ class ScreenTest {
     @get:Rule(order = 1) val ui = createComposeRule()
 
     private lateinit var app: AppViewModel
+    private val site = FakeHoyolab()
 
     private fun open(withAccount: Boolean, account: Account = sampleAccount, dark: Boolean = false, fontScale: Float = 1f) {
         if (withAccount) AccountStore(folder.root).save(account)
-        app = AppViewModel(AccountStore(folder.root), realPack, Dispatchers.Default)
+        app = AppViewModel(AccountStore(folder.root), realPack, Dispatchers.Default, HoyolabClient(site, realPack), SessionStore(folder.root, PlainVault), Dispatchers.Default)
         ui.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -203,4 +205,58 @@ class ScreenTest {
     @Test fun `pictures of a recent account, dark`() = tour("dark", true)
 
     @Test fun `large text`() { open(withAccount = true, account = recentAccount, fontScale = 1.8f); picture("teams-large") }
+
+    @Test fun `logging in, syncing and logging out`() {
+        open(withAccount = false)
+        ui.onNodeWithText("Log in to HoYoLAB").performClick()
+        ui.onNodeWithText("Waiting for you to log in").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Back").performClick()
+        app.loggedIn(LOGIN)
+        waitFor { app.state.value.hoyolab.lastSync != null }
+        settle()
+        ui.onNodeWithText("Account").performClick()
+        ui.onNodeWithText("Tester, synced just now").assertIsDisplayed()
+        ui.onNodeWithText("Sync with HoYoLAB").assertIsEnabled()
+        picture("account-synced")
+        ui.onNodeWithText("Settings").performClick()
+        picture("settings-hoyolab")
+        ui.onNodeWithText("Log out").performClick()
+        ui.onNodeWithText("Log in to HoYoLAB").assertExists()
+        Assert.assertEquals(2, app.state.value.account.characters.size)
+    }
+
+    @Test fun `the login button waits for a finished login`() {
+        open(withAccount = false)
+        ui.onNodeWithText("Log in to HoYoLAB").performClick()
+        android.webkit.CookieManager.getInstance().run { LOGIN.split("; ").forEach { setCookie("https://www.hoyolab.com/", it) } }
+        ui.mainClock.advanceTimeBy(1_000)
+        picture("login")
+        ui.onNodeWithText("Sync my account").performClick()
+        waitFor { app.state.value.hoyolab.lastSync != null }
+        settle()
+        Assert.assertNull(android.webkit.CookieManager.getInstance().getCookie("https://www.hoyolab.com/")?.takeIf { "ltoken" in it })
+    }
+
+    @Test fun `the player picks a game account`() {
+        site.accounts = listOf("600000001" to "os_usa", "800000001" to "os_asia")
+        open(withAccount = false)
+        app.loggedIn(LOGIN)
+        waitFor { app.state.value.hoyolab.choices.isNotEmpty() && !app.state.value.hoyolab.syncing }
+        picture("choose-account")
+        ui.onNodeWithText("UID 800000001", substring = true).performClick()
+        waitFor { app.state.value.hoyolab.lastSync != null }
+        Assert.assertEquals("800000001", app.state.value.hoyolab.account?.uid)
+    }
+
+    @Test fun `a security check offers HoYoLAB's page`() {
+        site.code = 1034
+        site.failFrom = "character"
+        open(withAccount = false)
+        app.loggedIn(LOGIN)
+        waitFor { app.state.value.hoyolab.needsCheck }
+        ui.onNodeWithText("Open the page").performClick()
+        site.code = 0
+        ui.onNodeWithText("Sync again").performClick()
+        waitFor { app.state.value.hoyolab.lastSync != null }
+    }
 }

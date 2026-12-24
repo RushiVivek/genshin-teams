@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
 import app.genshinteams.AppViewModel
-import app.genshinteams.ascensionFor
+import app.genshinteams.engine.hoyolab.ascensionFor
 import app.genshinteams.engine.model.OwnedCharacter
 import app.genshinteams.engine.model.OwnedWeapon
 import app.genshinteams.engine.pack.Pack
@@ -48,11 +48,13 @@ fun AccountScreen(app: AppViewModel, state: AppState, actions: Actions) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
+                syncStatus(state.hoyolab)?.let { Quiet(it, Modifier.padding(bottom = 4.dp)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(actions.importFile) { Text("Import a scan file") }
+                    SyncButton(app, state.hoyolab, actions)
+                    OutlinedButton(actions.importFile) { Text("Import a scan file") }
                     if (account.characters.isNotEmpty() || account.weapons.isNotEmpty()) OutlinedButton(actions.exportFile) { Text("Export") }
                 }
-                Quiet("${account.artifacts.size} artifacts. They come from scan files.", Modifier.padding(vertical = 4.dp))
+                Quiet("${account.artifacts.size} artifacts. " + if (account.spareArtifactsKnown) "Import a new scan file to update spare ones." else "Spare ones in your bag only come from scan files.", Modifier.padding(vertical = 4.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     SegmentedButton(!weapons, { weapons = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Characters ${account.characters.size}") }
                     SegmentedButton(weapons, { weapons = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Weapons ${account.weapons.size}") }

@@ -1,6 +1,7 @@
 package app.genshinteams
 
 import app.genshinteams.engine.good.*
+import app.genshinteams.engine.hoyolab.*
 import app.genshinteams.engine.model.*
 import app.genshinteams.engine.score.Filters
 import kotlinx.coroutines.*
@@ -18,7 +19,10 @@ class AppViewModelTest {
     @Before fun before() = Dispatchers.setMain(dispatcher)
     @After fun after() = Dispatchers.resetMain()
 
-    private fun start() = AppViewModel(AccountStore(folder.root), realPack, dispatcher).also { settle() }
+    private val site = FakeHoyolab()
+    private fun newApp(on: CoroutineDispatcher = dispatcher) =
+        AppViewModel(AccountStore(folder.root), realPack, on, HoyolabClient(site, realPack), SessionStore(folder.root, PlainVault), on)
+    private fun start() = newApp().also { settle() }
     private fun settle() = scheduler.advanceUntilIdle()
     private val AppViewModel.now get() = state.value
 
@@ -64,7 +68,7 @@ class AppViewModelTest {
                 if (held == null) held = block else dispatcher.dispatch(context, block)
             }
         }
-        val app = AppViewModel(AccountStore(folder.root), realPack, slow)
+        val app = newApp(slow)
         scheduler.runCurrent()
         app.importFile(exportGood(sampleAccount)); settle()
         held!!.run(); settle()
@@ -124,5 +128,107 @@ class AppViewModelTest {
         AccountStore(folder.root).save(sampleAccount)
         folder.root.listFiles()!!.single().writeText("{")
         assertTrue("damaged" in start().now.message!!)
+    }
+
+    @Test fun `logging in syncs the account and is remembered`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        assertEquals("Tester", app.now.hoyolab.account?.nickname)
+        assertEquals(setOf("Bennett", "Odette"), app.now.account.characters.map { it.key }.toSet())
+        assertEquals("Synced 2 characters.", app.now.message)
+        assertNotNull(app.now.hoyolab.lastSync)
+        assertFalse(app.now.hoyolab.syncing)
+
+        val again = start()
+        assertEquals("Tester", again.now.hoyolab.account?.nickname)
+        site.constellation = 6
+        again.sync(); settle()
+        assertEquals(6, again.now.account.characters.first { it.key == "Bennett" }.constellation)
+    }
+
+    @Test fun `several game accounts let the player choose`() {
+        site.accounts = listOf("600000001" to "os_usa", "800000001" to "os_asia")
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        assertEquals(2, app.now.hoyolab.choices.size)
+        assertTrue(app.now.account.characters.isEmpty())
+        app.chooseGameAccount(app.now.hoyolab.choices[1]); settle()
+        assertEquals("800000001", app.now.hoyolab.account?.uid)
+        assertEquals(2, app.now.account.characters.size)
+        assertTrue(site.bodies.last { "character_ids" in it }.contains("os_asia"))
+    }
+
+    @Test fun `not choosing a game account logs out`() {
+        site.accounts = listOf("600000001" to "os_usa", "800000001" to "os_asia")
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        app.logOut(); settle()
+        assertEquals(HoyolabState(), app.now.hoyolab)
+        assertNull(start().now.hoyolab.account)
+    }
+
+    @Test fun `an expired login asks to log in again and keeps the account`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        site.code = -100
+        app.sync(); settle()
+        assertEquals(2, app.now.account.characters.size)
+        assertTrue(app.now.message!!, "Log in again" in app.now.message!!)
+        assertNull(app.now.hoyolab.account)
+        assertNull(start().now.hoyolab.account)
+    }
+
+    @Test fun `being offline keeps the login`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        site.offline = true
+        app.sync(); settle()
+        assertTrue(app.now.message!!, "connection" in app.now.message!!)
+        assertNotNull(app.now.hoyolab.account)
+        assertFalse(app.now.hoyolab.syncing)
+    }
+
+    @Test fun `a failed first sync keeps the login so it can be tried again`() {
+        site.code = 1034
+        site.failFrom = "character"
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        assertEquals("Tester", app.now.hoyolab.account?.nickname)
+        assertTrue(app.now.hoyolab.needsCheck)
+        site.code = 0
+        app.sync(); settle()
+        assertFalse(app.now.hoyolab.needsCheck)
+        assertEquals(2, app.now.account.characters.size)
+    }
+
+    @Test fun `logging out erases the login and keeps the account`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        app.logOut(); settle()
+        assertNull(app.now.hoyolab.account)
+        assertEquals(2, app.now.account.characters.size)
+        assertTrue(folder.root.listFiles()!!.none { "ltoken" in it.readText() })
+    }
+
+    @Test fun `a login that finishes after logging out is dropped`() {
+        val app = start()
+        site.during = { if ("detail" in it) app.logOut() }
+        app.loggedIn(LOGIN); settle()
+        assertNull(app.now.hoyolab.account)
+        assertTrue(app.now.account.characters.isEmpty())
+    }
+
+    @Test fun `a sync keeps edits made while it ran`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        app.sync(); app.upsertCharacter(owned("Xingqiu", 6)); settle()
+        assertEquals(setOf("Bennett", "Odette", "Xingqiu"), app.now.account.characters.map { it.key }.toSet())
+    }
+
+    @Test fun `an unreadable saved login means logged out`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        val broken = object : Vault { override fun lock(data: ByteArray) = data; override fun unlock(data: ByteArray): ByteArray = throw java.security.GeneralSecurityException("no key") }
+        assertNull(SessionStore(folder.root, broken).load())
     }
 }

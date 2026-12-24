@@ -48,9 +48,9 @@ From genshin.py (MIT), checked against a real reply in another open-source proje
 5. Logging out or importing a file while a sync runs.
 
 ## Tasks
-- [ ] **1. Convert replies** (`Convert.kt`, `ConvertTest`): names, Traveler, talents, stats, unknown items, dolls.
-- [ ] **2. Merge** (`Merge.kt`, `MergeTest`): the rules above.
-- [ ] **3. Client** (`HoyolabClient.kt`, `HoyolabClientTest`): signing, requests, fallback, error kinds.
-- [ ] **4. Session and state** (`SessionStore.kt`, `AppViewModel`): login, choose, sync, logout, expiry.
-- [ ] **5. Screens**: login window, start screen, Account tab, Settings, privacy text, credits.
+- [x] **1. Convert replies** (`Convert.kt`, `ConvertTest`): names, Traveler, talents, stats, unknown items, dolls.
+- [x] **2. Merge** (`Merge.kt`, `MergeTest`): the rules above.
+- [x] **3. Client** (`HoyolabClient.kt`, `HoyolabClientTest`): signing, requests, fallback, error kinds.
+- [x] **4. Session and state** (`SessionStore.kt`, `AppViewModel`): login, choose, sync, logout, expiry.
+- [x] **5. Screens**: login window, start screen, Account tab, Settings, privacy text, credits.
 - [ ] **6. Review, fixes, test build for the user's phone.**

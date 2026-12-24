@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Only what the player made: never the HoYoLAB login or the login page's cookies. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="account.json" />
+        <include domain="file" path="filters.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="account.json" />
+        <include domain="file" path="filters.json" />
+    </device-transfer>
+</data-extraction-rules>
