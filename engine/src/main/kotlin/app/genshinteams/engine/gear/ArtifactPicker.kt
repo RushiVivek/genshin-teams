@@ -28,6 +28,9 @@ private fun weaponEnergy(weapon: OwnedWeapon?, pack: Pack): Double {
     return if (secondary.key == ENERGY) secondary.value * (0.22 + 0.78 * weapon.level.coerceAtMost(90) / 90) else 0.0
 }
 
+/** Too small to beat a real gain. It only decides between equal items, so nobody swaps for nothing. */
+internal fun convenience(location: String?, key: String): Double = when (location) { key -> 0.02; null -> 0.01; else -> 0.0 }
+
 /** Worth of one artifact by itself, without set bonuses. */
 fun artifactValue(a: OwnedArtifact, b: Build): Double {
     val substats = a.substats.sumOf { s -> (b.substats[s.key] ?: 0.0) * s.value / (maxRoll[s.key] ?: return@sumOf 0.0) }
@@ -74,7 +77,7 @@ fun pickArtifacts(key: String, b: Build, weapon: OwnedWeapon?, available: List<O
 
     val ascension = pack.characters[key]?.ascensionStat?.takeIf { it.key == ENERGY }?.value ?: 0.0
     val baseEnergy = 100 + ascension + weaponEnergy(weapon, pack)
-    val worth = available.associateTo(HashMap(available.size * 2)) { it.id to artifactValue(it, b) }
+    val worth = available.associateTo(HashMap(available.size * 2)) { it.id to artifactValue(it, b) + convenience(it.location, key) }
 
     fun judge(pieces: Map<Slot, OwnedArtifact>): Pair<Double, Double> {
         val bonus = setBonus(pieces.values, b, pack)

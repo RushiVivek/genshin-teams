@@ -1,5 +1,6 @@
 package app.genshinteams
 
+import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
@@ -7,7 +8,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import app.genshinteams.engine.good.exportGood
 import app.genshinteams.ui.AppUi
+import app.genshinteams.engine.plan.Upgrade
 import app.genshinteams.ui.TeamsTheme
+import app.genshinteams.ui.teamId
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
@@ -17,7 +20,7 @@ import org.junit.*
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -40,7 +43,9 @@ class ScreenTest {
         settle()
     }
 
-    private fun settle() = ui.waitUntil(20_000) { app.state.value.let { !it.loading && !it.working && it.pendingImport == null } }
+    /** The wait itself runs on Robolectric's main thread, so results only arrive if it is told to run. */
+    private fun waitFor(done: () -> Boolean) = ui.waitUntil(20_000) { shadowOf(Looper.getMainLooper()).idle(); done() }
+    private fun settle() = waitFor { app.state.value.let { !it.loading && !it.working && it.pendingImport == null } }
 
     /** Pictures for a person to look at, in app/build/screens. */
     @OptIn(ExperimentalRoborazziApi::class)
@@ -75,8 +80,13 @@ class ScreenTest {
         open(withAccount = true)
         picture("teams")
         ui.onAllNodesWithTag("team")[0].performClick()
-        ui.waitUntil(10_000) { ui.onAllNodesWithTag("gear").fetchSemanticsNodes().isNotEmpty() }
+        waitFor { ui.onAllNodesWithTag("gear").fetchSemanticsNodes().isNotEmpty() }
         picture("team")
+        ui.onNodeWithText("Bennett C1", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Show all reasons").performClick()
+        ui.onNodeWithText("Bennett C1", substring = true).assertExists()
+        ui.onNode(hasScrollAction()).performScrollToNode(hasText("Aim for", substring = true))
+        picture("team-gear")
         ui.onNodeWithContentDescription("Back").performClick()
         ui.onAllNodesWithTag("team")[0].assertIsDisplayed()
     }
@@ -96,7 +106,7 @@ class ScreenTest {
     @Test fun `replacing an account asks first`() {
         open(withAccount = true)
         app.importFile(exportGood(sampleAccount.copy(characters = sampleAccount.characters.take(5))))
-        ui.waitUntil(5_000) { app.state.value.pendingImport != null }
+        waitFor { app.state.value.pendingImport != null }
         ui.onNodeWithText("Replace your current account?").assertIsDisplayed()
         ui.onNodeWithText("Keep current").performClick()
         Assert.assertEquals(12, app.state.value.account.characters.size)
@@ -109,10 +119,20 @@ class ScreenTest {
         ui.onNodeWithText("Account").performClick(); picture("account")
         ui.onNodeWithText("Bennett").assertIsDisplayed()
         ui.onNodeWithText("Weapons", substring = true).performClick()
-        ui.onNodeWithText("The Catch").assertIsDisplayed()
-        ui.onNodeWithContentDescription("Settings").performClick(); picture("settings")
+        ui.onNodeWithText("Staff of Homa").assertIsDisplayed()
+        ui.onNodeWithText("Settings").performClick(); picture("settings")
         ui.onNodeWithText("Genshin Rater", substring = true).performScrollTo().performClick()
-        ui.onNodeWithText("Noncommercial", substring = true).assertExists()
+        waitFor { ui.onAllNodesWithText("PolyForm Noncommercial License", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun `upgrades to one team show it once`() {
+        open(withAccount = true)
+        ui.onNodeWithText("Upgrades").performClick()
+        val teams = app.state.value.upgrades!!.filterIsInstance<Upgrade.Build>().filter { it.gain >= 0.5 }.map { teamId(it.team) }
+        Assert.assertTrue(teams.size > teams.distinct().size)
+        ui.onNode(hasScrollAction()).performScrollToNode(hasText("Farm next"))
+        ui.onNode(hasScrollAction()).performScrollToIndex(0)
+        ui.onAllNodes(hasTestTag("upgrade:${teams.first()}")).assertCountEquals(1)
     }
 
     @Test fun `dark theme`() { open(withAccount = true, dark = true); picture("teams-dark") }

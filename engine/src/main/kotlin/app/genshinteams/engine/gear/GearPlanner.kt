@@ -35,6 +35,7 @@ private fun chooseWeapons(builds: Map<String, Build>, weapons: List<OwnedWeapon>
     val keys = builds.keys.toList()
     val choices = keys.map { key ->
         weapons.map { it to weaponScore(it, builds.getValue(key), key, pack) }.filter { it.second > 0 }
+            .map { (weapon, score) -> weapon to score + convenience(weapon.location, key) }
             .sortedWith(compareByDescending<Pair<OwnedWeapon, Double>> { it.second }.thenBy { it.first.id }).take(WEAPON_CHOICES)
     }
     var best = emptyList<OwnedWeapon?>()

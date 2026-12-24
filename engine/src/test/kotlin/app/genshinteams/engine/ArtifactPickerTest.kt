@@ -78,4 +78,10 @@ class ArtifactPickerTest {
         assertTrue(build.pieces.isEmpty())
         assertEquals(listOf("No artifacts available"), build.notes)
     }
+
+    @Test fun `equal pieces stay where they are, and spares go before other people's`() {
+        fun flower(id: String, at: String?) = artifact(id, "GildedDreams", Slot.flower, "hp", "critRate_" to 3.89, location = at)
+        assertEquals("z", pick(listOf(flower("a", "Bennett"), flower("b", null), flower("z", "Sucrose"))).pieces[Slot.flower]?.id)
+        assertEquals("b", pick(listOf(flower("a", "Bennett"), flower("b", null))).pieces[Slot.flower]?.id)
+    }
 }

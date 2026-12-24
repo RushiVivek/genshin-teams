@@ -19,6 +19,13 @@ class GearPlannerTest {
         return planGear(team(account, *keys.toTypedArray()), account, miniPack, used)
     }
 
+    @Test fun `an equal weapon stays with its owner`() {
+        val keys = listOf("Bennett", "Xiangling", "Xingqiu", "RaidenShogun")
+        val account = account(keys.map { char(it) }, listOf(weapon("a", "TheCatch", location = "Xiangling"), weapon("b", "TheCatch", location = "RaidenShogun")))
+        val plan = planGear(findTeams(account, miniPack).teams.first(), account, miniPack)
+        assertTrue(plan.members.all { it.takenFrom.isEmpty() }, plan.members.map { it.takenFrom }.toString())
+    }
+
     @Test fun `nothing is used twice`() {
         val artifacts = Slot.entries.flatMap { s -> (1..3).map { artifact("$s$it", "EmblemOfSeveredFate", s, "atk_", "critRate_" to it * 3.0) } }
         val ids = plan(listOf(weapon("a", "AquilaFavonia"), weapon("c", "TheCatch")), artifacts).ids()
