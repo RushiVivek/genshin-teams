@@ -24,6 +24,7 @@ class HoyolabException(val problem: Problem, message: String) : Exception(messag
 data class GameAccount(val uid: String, val server: String, val nickname: String, val level: Int, val serverName: String)
 
 private const val ROLES = "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=hk4e_global"
+private const val ROLES_BY_LTOKEN = "https://api-account-os.hoyolab.com/binding/api/getUserGameRolesByLtoken?game_biz=hk4e_global"
 private const val CARD = "https://bbs-api-os.hoyolab.com/game_record/card/wapi/getGameRecordCard?uid="
 private const val RECORD = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api/character/"
 private val GLOBAL_SERVERS = setOf("os_usa", "os_euro", "os_asia", "os_cht")
@@ -59,13 +60,23 @@ fun loginCookie(header: String?): String? {
 class HoyolabClient(private val http: Http, private val pack: Pack, private val now: () -> Long = { System.currentTimeMillis() / 1000 }) {
     private val random = SecureRandom()
 
-    fun gameAccounts(cookie: String): List<GameAccount> = try {
-        read(call(ROLES, cookie), Role.serializer()).map { GameAccount(it.uid, it.region, it.nickname, it.level, it.regionName) }
-    } catch (e: HoyolabException) {
+    /** HoYoLAB has several lists, and which one accepts a login varies. The card comes last because it shows one account per game. */
+    fun gameAccounts(cookie: String): List<GameAccount> {
+        val roles = { url: String -> read(call(url, cookie), Role.serializer()).map { GameAccount(it.uid, it.region, it.nickname, it.level, it.regionName) } }
         val id = cookies(cookie).let { it["ltuid_v2"] ?: it["ltuid"] }
-        if (e.problem == Problem.Offline || id == null) throw e
-        read(call(CARD + id, cookie), Card.serializer()).filter { it.game == GENSHIN }.map { GameAccount(it.uid, it.region, it.nickname, it.level, it.regionName) }
-    }.filter { it.server in GLOBAL_SERVERS }
+        val lists = listOf(
+            { roles(ROLES) }, { roles(ROLES_BY_LTOKEN) },
+            { read(call(CARD + id, cookie), Card.serializer()).filter { it.game == GENSHIN }.map { GameAccount(it.uid, it.region, it.nickname, it.level, it.regionName) } },
+        )
+        lists.forEachIndexed { i, list ->
+            try {
+                return list().filter { it.server in GLOBAL_SERVERS }
+            } catch (e: HoyolabException) {
+                if (e.problem == Problem.Offline || i == lists.lastIndex) throw e
+            }
+        }
+        error("The last list returns or throws")
+    }
 
     fun characters(cookie: String, uid: String, server: String): SyncedAccount {
         val who = mapOf("role_id" to JsonPrimitive(uid), "server" to JsonPrimitive(server))
@@ -83,7 +94,7 @@ class HoyolabClient(private val http: Http, private val pack: Pack, private val 
     private fun call(url: String, cookie: String, body: JsonObject? = null): JsonElement {
         val headers = mapOf(
             "Cookie" to cookie, "DS" to signature(), "x-rpc-app_version" to "1.5.0", "x-rpc-client_type" to "5",
-            "x-rpc-language" to "en-us", "x-rpc-lang" to "en-us",
+            "x-rpc-language" to "en-us", "x-rpc-lang" to "en-us", "Origin" to "https://act.hoyolab.com", "Referer" to "https://act.hoyolab.com/",
         )
         val text = try {
             http.send(HttpRequest(url, headers, body?.toString()))
@@ -102,8 +113,9 @@ class HoyolabClient(private val http: Http, private val pack: Pack, private val 
     }
 
     private fun problem(reply: Reply) = when (reply.retcode) {
-        -100, 10001, 10103 -> HoyolabException(Problem.LoggedOut, "Your HoYoLAB login has expired. Log in again.")
+        -100, -1071, 10001 -> HoyolabException(Problem.LoggedOut, "Your HoYoLAB login has expired. Log in again.")
         1034, 5003, 10035, 10041 -> HoyolabException(Problem.SecurityCheck, "HoYoLAB wants a security check. Open your Battle Chronicle in the HoYoLAB app, then sync again.")
+        10103 -> HoyolabException(Problem.Other, "This login has no HoYoLAB profile yet. Open HoYoLAB once to set it up, then try again.")
         10102 -> HoyolabException(Problem.Private, "Your Battle Chronicle is private. Turn on character details in HoYoLAB's settings, then sync again.")
         -110, 1028, 10101 -> HoyolabException(Problem.TooOften, "HoYoLAB is getting too many requests. Wait a while, then sync again.")
         else -> HoyolabException(Problem.Other, "HoYoLAB couldn't do that right now (code ${reply.retcode}). Try again later.")

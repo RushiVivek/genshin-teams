@@ -38,6 +38,7 @@ fun SettingsScreen(app: AppViewModel, state: AppState, actions: Actions) =
         val account = state.hoyolab.account
         if (account == null) {
             SyncButton(app, state.hoyolab, actions)
+            if (state.hoyolab.unfinished) OutlinedButton(app::logOut) { Text("Log out") }
         } else {
             LabelledLine("Account", account.nickname)
             LabelledLine("Server", account.serverName)
@@ -46,7 +47,7 @@ fun SettingsScreen(app: AppViewModel, state: AppState, actions: Actions) =
             Quiet("Logging out erases your login from this phone. Your characters and gear stay.")
         }
         ScreenTitle("Your data", Modifier.padding(top = 12.dp))
-        Text("Your account stays on this phone. The app only connects to HoYoLAB, when you log in or sync. Your login is stored encrypted, sent only to HoYoLAB and never backed up. If you use Android's own backup, it may include your characters and gear.", style = MaterialTheme.typography.bodyMedium)
+        Text("Your account stays on this phone. The app itself only contacts HoYoverse's servers, when you log in or sync. HoYoLAB's own pages may load other services. Your login is stored encrypted, sent only to HoYoverse and never backed up. If you use Android's own backup, it may include your characters and gear.", style = MaterialTheme.typography.bodyMedium)
         ScreenTitle("Built with", Modifier.padding(top = 12.dp))
         credits.forEach { credit ->
             Column(Modifier.fillMaxWidth().clickable { actions.open("license:${credit.file}") }.padding(vertical = 6.dp)) {

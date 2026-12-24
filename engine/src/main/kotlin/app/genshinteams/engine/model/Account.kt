@@ -35,4 +35,6 @@ data class Account(
     val artifacts: List<OwnedArtifact> = emptyList(),
     /** False when only equipped artifacts are known. */
     val spareArtifactsKnown: Boolean = false,
+    /** The game account last synced into this one. Null when it was only typed in or imported. */
+    val syncedUid: String? = null,
 )

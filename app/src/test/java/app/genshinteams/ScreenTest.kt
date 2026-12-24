@@ -228,6 +228,7 @@ class ScreenTest {
     @Test fun `the login button waits for a finished login`() {
         open(withAccount = false)
         ui.onNodeWithText("Log in to HoYoLAB").performClick()
+        ui.waitForIdle()
         android.webkit.CookieManager.getInstance().run { LOGIN.split("; ").forEach { setCookie("https://www.hoyolab.com/", it) } }
         ui.mainClock.advanceTimeBy(1_000)
         picture("login")
@@ -258,5 +259,16 @@ class ScreenTest {
         site.code = 0
         ui.onNodeWithText("Sync again").performClick()
         waitFor { app.state.value.hoyolab.lastSync != null }
+    }
+
+    @Test fun `leaving the login page with the arrow erases its cookies`() {
+        open(withAccount = false)
+        ui.onNodeWithText("Log in to HoYoLAB").performClick()
+        ui.waitForIdle()
+        val cookies = android.webkit.CookieManager.getInstance()
+        LOGIN.split("; ").forEach { cookies.setCookie("https://www.hoyolab.com/", it) }
+        ui.onNodeWithContentDescription("Back").performClick()
+        ui.waitForIdle()
+        Assert.assertFalse("ltoken" in cookies.getCookie("https://www.hoyolab.com/").orEmpty())
     }
 }

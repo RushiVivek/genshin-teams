@@ -36,12 +36,18 @@ private fun <T> merge(
         synced.indices.filter { it !in matches }.map { withId(synced[it], freshId()) }
 }
 
+/** Versions before 0.2 didn't mark typed-in weapons, but gave them long random ids. */
+private fun typedIn(w: OwnedWeapon) = w.byHand || w.id.length == UUID_LENGTH
+private const val UUID_LENGTH = 36
+
 private val weaponPasses = listOf<(OwnedWeapon, OwnedWeapon) -> Boolean>(
-    { k, s -> k.key == s.key && sameWearer(k.location, s.location) && k.level <= s.level && k.refinement <= s.refinement },
+    // Exact ones first: two copies may have been swapped between characters.
+    { k, s -> k.key == s.key && sameWearer(k.location, s.location) && k.level == s.level && k.refinement == s.refinement },
     { k, s -> k.key == s.key && k.level == s.level && k.refinement == s.refinement },
+    { k, s -> k.key == s.key && sameWearer(k.location, s.location) && k.level <= s.level && k.refinement <= s.refinement },
     { k, s -> k.key == s.key && k.level <= s.level && k.refinement <= s.refinement },
     // Levels never go down, but a person can type the wrong one.
-    { k, s -> k.key == s.key && k.byHand },
+    { k, s -> k.key == s.key && typedIn(k) },
 )
 
 private fun sameKind(k: OwnedArtifact, s: OwnedArtifact) = k.setKey == s.setKey && k.slot == s.slot && k.rarity == s.rarity && k.mainStat == s.mainStat
@@ -61,11 +67,12 @@ private val artifactPasses = listOf<(OwnedArtifact, OwnedArtifact) -> Boolean>(
 )
 
 /** [known] with everything HoYoLAB says. Characters it doesn't list and spare gear are kept. */
-fun mergeSync(known: Account, synced: SyncedAccount): Account {
+fun mergeSync(known: Account, synced: SyncedAccount, uid: String? = known.syncedUid): Account {
     val updates = synced.characters.associateBy { it.key }
     val old = known.characters.map { it.key }.toSet()
     fun listed(location: String?) = location != null && synced.characters.any { sameWearer(it.key, location) }
     return known.copy(
+        syncedUid = uid,
         characters = known.characters.map { c ->
             // HoYoLAB doesn't say the ascension, so a known one stays while the level does.
             updates[c.key]?.let { if (it.level == c.level) it.copy(ascension = c.ascension) else it } ?: c

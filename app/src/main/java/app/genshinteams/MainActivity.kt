@@ -1,5 +1,6 @@
 package app.genshinteams
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,7 @@ import app.genshinteams.engine.pack.PackResult
 import app.genshinteams.engine.pack.loadPack
 import app.genshinteams.ui.AppUi
 import app.genshinteams.ui.TeamsTheme
+import app.genshinteams.ui.forgetLeftoverWebLogin
 import app.genshinteams.ui.forgetWebLogin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) forgetLeftoverWebLogin(applicationContext)
         setContent {
             TeamsTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -36,9 +39,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The activity isn't restarted for these, so the bars need their colors again. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+    }
+
     private fun newApp(pack: Pack) = AppViewModel(
         AccountStore(filesDir), pack, Dispatchers.Default,
-        HoyolabClient(WebHttp(USER_AGENT), pack), SessionStore(noBackupFilesDir, KeystoreVault), Dispatchers.IO, ::forgetWebLogin,
+        HoyolabClient(WebHttp(USER_AGENT), pack), SessionStore(noBackupFilesDir, KeystoreVault), Dispatchers.IO, { forgetWebLogin(applicationContext) },
     )
 
     private companion object { const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36" }

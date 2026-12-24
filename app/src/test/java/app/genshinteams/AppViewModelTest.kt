@@ -231,4 +231,48 @@ class AppViewModelTest {
         val broken = object : Vault { override fun lock(data: ByteArray) = data; override fun unlock(data: ByteArray): ByteArray = throw java.security.GeneralSecurityException("no key") }
         assertNull(SessionStore(folder.root, broken).load())
     }
+
+    @Test fun `an old request that fails late cannot end a newer login`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        // Like a real request, this one can't be interrupted: it fails after the logout and the new login.
+        site.during = { site.during = {}; site.code = -100; app.logOut(); app.loggedIn(LOGIN) }
+        site.after = { site.code = 0; site.after = {} }
+        app.sync(); settle()
+        assertNotNull(app.now.hoyolab.account)
+        assertFalse(app.now.hoyolab.syncing)
+        assertEquals("Synced 2 characters.", app.now.message)
+        assertNotNull(start().now.hoyolab.account)
+    }
+
+    @Test fun `syncing another game account asks before replacing`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        app.upsertCharacter(owned("Xingqiu")); settle()
+        app.logOut(); settle()
+        site.accounts = listOf("600000001" to "os_usa")
+        app.loggedIn(LOGIN); settle()
+        assertNotNull(app.now.pendingSync)
+        assertEquals(3, app.now.account.characters.size)
+        app.cancelSync(); settle()
+        assertEquals(3, app.now.account.characters.size)
+        app.sync(); settle()
+        app.confirmSync(); settle()
+        assertEquals(setOf("Bennett", "Odette"), app.now.account.characters.map { it.key }.toSet())
+        assertNotNull(app.now.hoyolab.lastSync)
+        app.sync(); settle()
+        assertNull(app.now.pendingSync)
+    }
+
+    @Test fun `a login whose accounts could not be read can be tried again`() {
+        site.offline = true
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        assertTrue(app.now.hoyolab.unfinished)
+        site.offline = false
+        app.sync(); settle()
+        assertEquals("Tester", app.now.hoyolab.account?.nickname)
+        assertFalse(app.now.hoyolab.unfinished)
+        assertEquals(2, app.now.account.characters.size)
+    }
 }

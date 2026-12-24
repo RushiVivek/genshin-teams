@@ -117,6 +117,19 @@ fun AppUi(app: AppViewModel) {
 
     HoyolabDialogs(app, state.hoyolab, actions)
 
+    state.pendingSync?.let { incoming ->
+        AlertDialog(
+            onDismissRequest = app::cancelSync,
+            title = { Text("Replace your current account?") },
+            text = {
+                Text("What's here came from another game account, UID ${state.account.syncedUid}. The one you just synced has " +
+                    "${incoming.characters.size} characters. Replacing removes the other account's characters, weapons and artifacts from this app.")
+            },
+            confirmButton = { TextButton(app::confirmSync) { Text("Replace") } },
+            dismissButton = { TextButton(app::cancelSync) { Text("Keep current") } },
+        )
+    }
+
     state.pendingImport?.let { incoming ->
         AlertDialog(
             onDismissRequest = app::cancelImport,

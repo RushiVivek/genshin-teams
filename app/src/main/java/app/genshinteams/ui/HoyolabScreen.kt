@@ -25,17 +25,28 @@ import app.genshinteams.AppViewModel
 import app.genshinteams.HoyolabState
 import app.genshinteams.engine.hoyolab.loginCookie
 import kotlinx.coroutines.delay
+import java.io.File
 
 private const val SITE = "https://www.hoyolab.com/"
 private const val LOGIN_PAGE = "https://www.hoyolab.com/home"
 private const val BATTLE_CHRONICLE = "https://act.hoyolab.com/app/community-game-records-sea/m.html#/ys"
 private const val COOKIE_CHECK_MS = 700L
 
-/** The pages keep cookies outside our encrypted store, so they are erased as soon as they aren't needed. */
-fun forgetWebLogin() {
+private fun openMark(context: Context) = File(context.noBackupFilesDir, "hoyolab-page-open")
+
+/** False when Android's WebView is missing or being updated. */
+private fun webViewWorks() = try { CookieManager.getInstance(); true } catch (e: RuntimeException) { false }
+
+/** The pages keep cookies outside our encrypted store, so they are erased whenever a page opens or closes. */
+fun forgetWebLogin(context: Context) {
+    if (!webViewWorks()) return
     CookieManager.getInstance().run { removeAllCookies(null); flush() }
     WebStorage.getInstance().deleteAllData()
+    openMark(context).delete()
 }
+
+/** For when Android ended the app while a page was open. */
+fun forgetLeftoverWebLogin(context: Context) { if (openMark(context).exists()) forgetWebLogin(context) }
 
 /** HoYoLAB's own pages. Login and the security check open pop-ups that report back to the page that opened them. */
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled") // HoYoLAB's login needs scripts. Nothing of the app is exposed to them.
@@ -109,14 +120,25 @@ private fun Pages(url: String, prepare: () -> Unit, leave: () -> Unit, modifier:
     Column(modifier) {
         problem?.let { Text(it, Modifier.padding(16.dp, 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         AndroidView(
-            factory = { context -> prepare(); HoyolabPages(context, { problem = it }, leave).also { it.open(url); pages = it } },
-            modifier = Modifier.weight(1f).fillMaxWidth(), onRelease = { it.closeAll() },
+            factory = { context ->
+                forgetWebLogin(context)
+                openMark(context).createNewFile()
+                prepare()
+                HoyolabPages(context, { problem = it }, leave).also { it.open(url); pages = it } },
+            modifier = Modifier.weight(1f).fillMaxWidth(), onRelease = { it.closeAll(); forgetWebLogin(it.context) },
         )
     }
 }
 
 @Composable
+private fun NoWebView() = Text(
+    "This page needs Android System WebView. Install or update it in the Play Store, then try again.",
+    Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
+)
+
+@Composable
 fun LoginScreen(app: AppViewModel, actions: Actions) = Column(Modifier.fillMaxSize()) {
+    if (!remember { webViewWorks() }) return@Column NoWebView()
     var cookie by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -128,11 +150,10 @@ fun LoginScreen(app: AppViewModel, actions: Actions) = Column(Modifier.fillMaxSi
         "This is HoYoLAB's own page. Log in with your email or username. Google's button may not work here. This app doesn't read your password.",
         Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp),
     )
-    Pages(LOGIN_PAGE, {}, { forgetWebLogin(); actions.back() }, Modifier.weight(1f))
+    Pages(LOGIN_PAGE, {}, actions.back, Modifier.weight(1f))
     Button(
         {
             cookie?.let { app.loggedIn(it) }
-            forgetWebLogin()
             actions.back()
         },
         Modifier.fillMaxWidth().padding(16.dp, 12.dp).heightIn(min = 52.dp), enabled = cookie != null,
@@ -141,26 +162,27 @@ fun LoginScreen(app: AppViewModel, actions: Actions) = Column(Modifier.fillMaxSi
 
 @Composable
 fun SecurityCheckScreen(app: AppViewModel, actions: Actions) = Column(Modifier.fillMaxSize()) {
+    if (!remember { webViewWorks() }) return@Column NoWebView()
     Quiet("Complete the check if HoYoLAB shows one. If it doesn't, open your Battle Chronicle in the HoYoLAB app instead.", Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp))
     Pages(
         BATTLE_CHRONICLE,
         {
             val cookies = CookieManager.getInstance()
-            app.loginForCheck()?.split("; ")?.forEach { cookies.setCookie(SITE, "$it; Domain=.hoyolab.com; Path=/; Secure; HttpOnly") }
+            app.loginForCheck()?.split("; ")?.forEach { cookies.setCookie(SITE, "$it; Domain=.hoyolab.com; Path=/; Secure" + if (it.startsWith("ltoken")) "; HttpOnly" else "") }
         },
-        { forgetWebLogin(); actions.back() }, Modifier.weight(1f),
+        actions.back, Modifier.weight(1f),
     )
-    Button({ forgetWebLogin(); actions.back(); app.sync() }, Modifier.fillMaxWidth().padding(16.dp, 12.dp).heightIn(min = 52.dp)) { Text("Sync again") }
+    Button({ actions.back(); app.sync() }, Modifier.fillMaxWidth().padding(16.dp, 12.dp).heightIn(min = 52.dp)) { Text("Sync again") }
 }
 
 /** Log in or Sync, whichever comes next. */
 @Composable
 fun SyncButton(app: AppViewModel, hoyolab: HoyolabState, actions: Actions, modifier: Modifier = Modifier) =
-    Button({ if (hoyolab.account == null) actions.open("login") else app.sync() }, modifier, enabled = !hoyolab.syncing) {
-        Text(if (hoyolab.syncing) "Syncing" else if (hoyolab.account == null) "Log in to HoYoLAB" else "Sync with HoYoLAB")
+    Button({ if (hoyolab.account == null && !hoyolab.unfinished) actions.open("login") else app.sync() }, modifier, enabled = !hoyolab.syncing) {
+        Text(if (hoyolab.syncing) "Syncing" else if (hoyolab.unfinished) "Try again" else if (hoyolab.account == null) "Log in to HoYoLAB" else "Sync with HoYoLAB")
     }
 
-fun syncStatus(hoyolab: HoyolabState): String? = hoyolab.account?.let { account ->
+fun syncStatus(hoyolab: HoyolabState): String? = if (hoyolab.unfinished) "Logged in, but your game account couldn't be loaded" else hoyolab.account?.let { account ->
     val last = hoyolab.lastSync
     val now = System.currentTimeMillis()
     val time = when {

@@ -29,6 +29,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +49,8 @@ data class HoyolabState(
     val syncing: Boolean = false,
     /** HoYoLAB won't answer until the player passes its security check. */
     val needsCheck: Boolean = false,
+    /** Logged in, but the game accounts couldn't be read yet. */
+    val unfinished: Boolean = false,
 )
 
 data class AppState(
@@ -61,6 +65,8 @@ data class AppState(
     val working: Boolean = false,
     /** A file that was read, waiting for "Replace your current account?" */
     val pendingImport: Account? = null,
+    /** A sync of a different game account, waiting for "Replace your current account?" */
+    val pendingSync: Account? = null,
     val message: String? = null,
     val hoyolab: HoyolabState = HoyolabState(),
 )
@@ -113,12 +119,16 @@ class AppViewModel(
     fun confirmImport() {
         val account = state.value.pendingImport ?: return
         mutable.update { it.copy(pendingImport = null) }
+        replace(account)
+        val count = "Imported ${account.characters.size} characters, ${account.weapons.size} weapons and ${account.artifacts.size} artifacts."
+        say(count + tooNew(pendingUnknown))
+    }
+
+    private fun replace(account: Account) {
         val owned = account.characters.map { it.key }.toSet()
         val filters = state.value.filters
         if (!owned.containsAll(filters.locked)) keepFilters(filters.copy(locked = filters.locked intersect owned))
         keep(account)
-        val count = "Imported ${account.characters.size} characters, ${account.weapons.size} weapons and ${account.artifacts.size} artifacts."
-        say(count + tooNew(pendingUnknown))
     }
 
     private fun tooNew(items: Int) = when (items) {
@@ -129,8 +139,12 @@ class AppViewModel(
 
     /** [cookie] comes from [app.genshinteams.engine.hoyolab.loginCookie]. */
     fun loggedIn(cookie: String) = talk {
-        val accounts = withContext(network) { hoyolab.gameAccounts(cookie) }
         chosenCookie = cookie
+        findAccounts(cookie)
+    }
+
+    private suspend fun findAccounts(cookie: String) {
+        val accounts = withContext(network) { hoyolab.gameAccounts(cookie) }
         when (accounts.size) {
             0 -> {
                 endSession()
@@ -146,7 +160,20 @@ class AppViewModel(
         talk { startSession(cookie, account) }
     }
 
-    fun sync() = talk { session?.let { fetch(it) } }
+    fun sync() = talk {
+        val from = session
+        if (from != null) fetch(from) else chosenCookie?.let { findAccounts(it) }
+    }
+
+    fun confirmSync() {
+        val account = state.value.pendingSync ?: return
+        mutable.update { it.copy(pendingSync = null) }
+        replace(account)
+        session?.let(::synced)
+        say("Synced ${account.characters.size} characters.")
+    }
+
+    fun cancelSync() = mutable.update { it.copy(pendingSync = null) }
 
     /** The account stays. Only the login is erased. */
     fun logOut() {
@@ -165,29 +192,39 @@ class AppViewModel(
 
     private suspend fun fetch(from: Session) {
         val synced = withContext(network) { hoyolab.characters(from.cookie, from.account.uid, from.account.server) }
-        keep(mergeSync(state.value.account, synced))
-        remember(Session(from.cookie, from.account, System.currentTimeMillis()))
+        val known = state.value.account
+        if (known.syncedUid != null && known.syncedUid != from.account.uid && known.characters.isNotEmpty()) {
+            mutable.update { it.copy(pendingSync = mergeSync(Account(), synced, from.account.uid)) }
+            return
+        }
+        keep(mergeSync(known, synced, from.account.uid))
+        synced(from)
         val count = if (synced.characters.size == 1) "Synced 1 character." else "Synced ${synced.characters.size} characters."
         say(count + tooNew(synced.unknownKeys.size))
     }
 
+    private fun synced(from: Session) = remember(Session(from.cookie, from.account, System.currentTimeMillis()))
+
     /** One conversation with HoYoLAB at a time. A newer one replaces it. */
     private fun talk(conversation: suspend () -> Unit) {
         syncing?.cancel()
-        showHoyolab { it.copy(syncing = true, needsCheck = false) }
+        showHoyolab { it.copy(syncing = true, needsCheck = false, unfinished = false) }
+        mutable.update { it.copy(pendingSync = null) }
         syncing = viewModelScope.launch {
             loading.join()
             try {
                 conversation()
             } catch (e: HoyolabException) {
+                // A request can't be interrupted, so one that was replaced may still fail here.
+                currentCoroutineContext().ensureActive()
                 when (e.problem) {
                     Problem.LoggedOut -> endSession()
-                    Problem.SecurityCheck -> showHoyolab { it.copy(needsCheck = session != null) }
+                    Problem.SecurityCheck -> showHoyolab { it.copy(needsCheck = true) }
                     else -> {}
                 }
                 if (!state.value.hoyolab.needsCheck) say(e.message!!)
             }
-            showHoyolab { it.copy(syncing = false) }
+            showHoyolab { it.copy(syncing = false, unfinished = session == null && chosenCookie != null && it.choices.isEmpty()) }
         }
     }
 
@@ -202,7 +239,7 @@ class AppViewModel(
     private fun endSession() {
         session = null
         chosenCookie = null
-        showHoyolab { HoyolabState() }
+        mutable.update { it.copy(hoyolab = HoyolabState(), pendingSync = null) }
         forgetLogin()
         saving.launch {
             try { sessions.clear() } catch (e: IOException) { say("Your HoYoLAB login couldn't be erased. Clear this app's storage in Android's settings.") }
@@ -213,7 +250,7 @@ class AppViewModel(
     private fun showHoyolab(change: (HoyolabState) -> HoyolabState) = mutable.update { it.copy(hoyolab = change(it.hoyolab)) }
 
     /** For opening HoYoLAB's security check already logged in. */
-    fun loginForCheck(): String? = session?.cookie
+    fun loginForCheck(): String? = session?.cookie ?: chosenCookie
 
     fun cancelImport() = mutable.update { it.copy(pendingImport = null) }
 

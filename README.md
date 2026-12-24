@@ -8,7 +8,8 @@ An Android app that suggests teams, weapons and artifacts from what you own in G
 
 Scores are guidance based on known team chemistry, constellations and how built your characters are. They are not damage simulations.
 
-Your account stays on your phone. The app connects only to HoYoLAB, when you log in or sync, and has no ads or tracking.
+Your account stays on your phone. The app itself only contacts HoYoverse's servers, when you log in or sync, and has no
+ads or tracking. HoYoLAB's own pages may load other services.
 You log in on HoYoLAB's own page. The login is stored encrypted, left out of backups and erased when you log out. HoYoLAB
 sync is unofficial and works for the America, Europe, Asia and TW, HK, MO servers.
 

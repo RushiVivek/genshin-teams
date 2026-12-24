@@ -122,6 +122,19 @@ class MergeTest {
         assertEquals(setOf(90, 1), merged.weapons.map { it.level }.toSet())
     }
 
+    @Test fun `swapping two copies of a weapon does not make a third`() {
+        val people = listOf(bennett, char("Xingqiu"))
+        val old = account(people, listOf(weapon("w0", "AquilaFavonia", 90, "Bennett"), weapon("w1", "AquilaFavonia", 20, "Xingqiu")))
+        val merged = mergeSync(old, synced(people, listOf(weapon("h0", "AquilaFavonia", 20, "Bennett"), weapon("h1", "AquilaFavonia", 90, "Xingqiu"))))
+        assertEquals(setOf(90 to "Xingqiu", 20 to "Bennett"), merged.weapons.map { it.level to it.location }.toSet())
+        assertEquals(2, merged.weapons.size)
+    }
+
+    @Test fun `a weapon typed in with an older version is corrected too`() {
+        val old = account(listOf(bennett), listOf(weapon("0b7c9a52-5a0e-4c43-9d5c-3f1f0f3f1a11", "AquilaFavonia", level = 90)))
+        assertEquals(listOf(70), mergeSync(old, synced(listOf(bennett), listOf(weapon("h0", "AquilaFavonia", 70, "Bennett")))).weapons.map { it.level })
+    }
+
     @Test fun `a weapon typed in by hand is corrected, not doubled`() {
         val old = account(listOf(bennett), listOf(weapon("w1", "AquilaFavonia", level = 90).copy(byHand = true)))
         val merged = mergeSync(old, synced(listOf(bennett), listOf(weapon("h0", "AquilaFavonia", level = 70, location = "Bennett"))))
@@ -169,6 +182,7 @@ class HoyolabClientTest {
 
     @Test fun `the profile card is used when the account list fails`() {
         replies["getUserGameRolesByCookie"] = bad(-100)
+        replies["getUserGameRolesByLtoken"] = bad(-100)
         replies["getGameRecordCard?uid=123"] = ok("""{"list":[{"game_id":6,"game_role_id":"1","region":"x","nickname":"r","level":1,"region_name":"x"},
             {"game_id":2,"game_role_id":"600000001","region":"os_usa","nickname":"Me","level":55,"region_name":"America"}]}""")
         assertEquals("600000001", client.gameAccounts(cookie).single().uid)
@@ -191,7 +205,7 @@ class HoyolabClientTest {
     }
 
     @Test fun `problems are told apart`() {
-        val expected = mapOf(-100 to Problem.LoggedOut, 10001 to Problem.LoggedOut, 1034 to Problem.SecurityCheck, 5003 to Problem.SecurityCheck,
+        val expected = mapOf(-100 to Problem.LoggedOut, 10001 to Problem.LoggedOut, -1071 to Problem.LoggedOut, 10103 to Problem.Other, 1034 to Problem.SecurityCheck, 5003 to Problem.SecurityCheck,
             10102 to Problem.Private, -110 to Problem.TooOften, 10101 to Problem.TooOften, -1 to Problem.Other)
         for ((code, problem) in expected) {
             replies["character/list"] = bad(code)

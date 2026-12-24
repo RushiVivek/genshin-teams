@@ -21,13 +21,15 @@ class FakeHoyolab : Http {
     var offline = false
     /** Runs while a request is on its way. */
     var during: (String) -> Unit = {}
+    /** Runs once a failing reply is ready. */
+    var after: () -> Unit = {}
     val bodies = mutableListOf<String>()
 
     override fun send(request: HttpRequest): String {
         bodies += request.body.orEmpty()
         during(request.url)
         if (offline) throw IOException("offline")
-        if (code != 0 && failFrom in request.url) return """{"retcode":$code,"message":"","data":null}"""
+        if (code != 0 && failFrom in request.url) return """{"retcode":$code,"message":"","data":null}""".also { after() }
         val data = when {
             "getUserGameRoles" in request.url -> accounts.joinToString(",", "{\"list\":[", "]}") { (uid, server) ->
                 """{"game_biz":"hk4e_global","region":"$server","game_uid":"$uid","nickname":"Tester","level":60,"region_name":"Server $server"}"""
