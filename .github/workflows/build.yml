@@ -23,6 +23,7 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-
+      - run: python3 -m pip install --user --break-system-packages pillow
       - run: python3 -m unittest discover tools
       - run: ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
       - uses: actions/upload-artifact@v7
