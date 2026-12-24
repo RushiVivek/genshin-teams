@@ -1,0 +1,53 @@
+# Genshin Teams
+
+An Android app that suggests teams, weapons and artifacts from what you own in Genshin Impact, taking your constellations into account.
+
+- **Teams:** ranked, with reasons, and gear for all four members. Nothing is used twice.
+- **Abyss:** two teams that share no characters or gear.
+- **Upgrades:** who to build, what to farm, and which character would open a better team.
+
+Scores are guidance based on known team chemistry, constellations and how built your characters are. They are not damage simulations.
+
+Your account stays on your phone. The app has no internet permission, ads or tracking.
+
+## Install
+
+1. On your phone (Android 10 or newer), download the APK from the latest [release](../../releases/latest).
+2. Open it and allow installing from your browser if Android asks.
+
+Add your account by hand, or import a scan file in the GOOD format.
+
+## Build
+
+Needs JDK 21 and the Android SDK.
+
+```
+./gradlew :engine:test :app:testDebugUnitTest :app:assembleDebug
+```
+
+## Update the game data
+
+```
+python3 tools/build_pack.py --go <genshin-optimizer checkout> --rater <genshinRater checkout> \
+  --knowledge knowledge --out app/src/main/assets/pack.json --version <game version>
+```
+
+It lists everything it left out. Constellation effects are written by hand in `knowledge/constellations.json`.
+
+## Release
+
+Releases are signed with one permanent key. **Back it up:** if it's lost, updates need an uninstall, which deletes the saved account.
+
+1. Create the key on your own computer, outside this repository. It asks for a password.
+   ```
+   keytool -genkeypair -v -keystore genshin-teams.jks -alias genshin-teams -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. In the repository's Settings, under Secrets and variables, then Actions, add:
+   - `RELEASE_KEYSTORE_BASE64`: the output of `base64 -w0 genshin-teams.jks`
+   - `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_PASSWORD`: the password you chose
+   - `RELEASE_KEY_ALIAS`: `genshin-teams`
+3. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then push a tag such as `v0.1.0`.
+
+## Credits
+
+See [CREDITS.md](CREDITS.md). The app includes data that is free for noncommercial use only.
