@@ -74,13 +74,13 @@ fun pickArtifacts(key: String, b: Build, weapon: OwnedWeapon?, available: List<O
 
     val ascension = pack.characters[key]?.ascensionStat?.takeIf { it.key == ENERGY }?.value ?: 0.0
     val baseEnergy = 100 + ascension + weaponEnergy(weapon, pack)
-    val worth = available.associateWith { artifactValue(it, b) }
+    val worth = available.associateTo(HashMap(available.size * 2)) { it.id to artifactValue(it, b) }
 
     fun judge(pieces: Map<Slot, OwnedArtifact>): Pair<Double, Double> {
         val bonus = setBonus(pieces.values, b, pack)
         val energy = baseEnergy + bonus.energy + pieces.values.sumOf { it.energy() }
         val shortage = (b.energyTarget - energy).coerceAtLeast(0.0) / ENERGY_STEP
-        return pieces.values.sumOf { worth.getValue(it) } + bonus.value - shortage to energy
+        return pieces.values.sumOf { worth.getValue(it.id) } + bonus.value - shortage to energy
     }
 
     val fullSets = b.sets + b.altSets
@@ -90,9 +90,9 @@ fun pickArtifacts(key: String, b: Build, weapon: OwnedWeapon?, available: List<O
     var best: Map<Slot, OwnedArtifact> = emptyMap()
     var bestValue = Double.NEGATIVE_INFINITY
     for (energyWorth in listOf(0.0, 0.25, 0.5, 0.75, 1.0)) {
-        val score = { a: OwnedArtifact -> worth.getValue(a) + energyWorth * a.energy() / ENERGY_STEP }
+        val score = available.associateTo(HashMap(available.size * 2)) { it.id to worth.getValue(it.id) + energyWorth * it.energy() / ENERGY_STEP }
         // Ties go to the lower id, so the same account always gives the same answer.
-        val order = compareBy<OwnedArtifact> { score(it) }.thenByDescending { it.id }
+        val order = compareBy<OwnedArtifact> { score.getValue(it.id) }.thenByDescending { it.id }
         val any = available.groupBy { it.slot }.mapValues { (_, items) -> items.maxWith(order) }
         val bySet = available.filter { it.setKey in fullSets || it.setKey in pairSets }.groupBy { it.setKey }
             .mapValues { (_, items) -> items.groupBy { it.slot }.mapValues { (_, slot) -> slot.maxWith(order) } }
