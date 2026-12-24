@@ -5,6 +5,7 @@ import app.genshinteams.engine.model.*
 import app.genshinteams.engine.pack.*
 import app.genshinteams.engine.score.*
 import java.io.File
+import kotlin.random.Random
 import kotlin.test.*
 
 /** Checks the pack that ships in the app. */
@@ -66,5 +67,37 @@ class RealPackTest {
             teams.forEach { println("7.x   %.1f  %s  %.0f".format(it.score, names(it), it.chemistry)) }
             assertTrue(teams.first().chemistry >= 80, key)
         }
+    }
+
+    private fun buildFor(key: String, constellation: Int): String {
+        val keys = listOf(key, "Bennett", "Fischl", "Sucrose")
+        val team = Team(keys.map { TeamMember(it, if (it == key) constellation else 6, 70, 80.0) }, 90.0, 80.0, emptyList(), emptyList())
+        return planGear(team, account(keys.map { char(it, 6) }), pack).members.first { it.key == key }.buildName
+    }
+
+    @Test fun `a build that needs constellations you lack is not suggested`() {
+        assertEquals("phys", buildFor("Razor", 0))
+        assertEquals("default", buildFor("Razor", 6))
+        assertEquals("default", buildFor("YaeMiko", 0))
+        assertEquals("stellarConduct", buildFor("YaeMiko", 1))
+        assertEquals("default", buildFor("Cyno", 0))
+    }
+
+    @Test fun `gear for a large account is quick with every real set`() {
+        val random = Random(1)
+        val mains = listOf("atk_", "hp_", "eleMas", "enerRech_", "critRate_", "critDMG_", "pyro_dmg_", "hydro_dmg_", "cryo_dmg_")
+        val stats = listOf("critRate_" to 3.1, "critDMG_" to 6.2, "atk_" to 4.7, "hp_" to 4.7, "eleMas" to 19.0, "enerRech_" to 5.2)
+        val sets = pack.sets.filter { it.value.slots.size == 5 }.keys.toList()
+        val artifacts = List(2000) {
+            artifact("a$it", sets.random(random), Slot.entries[it % 5], mains.random(random),
+                *stats.shuffled(random).take(4).map { (k, v) -> k to v * random.nextInt(1, 4) }.toTypedArray())
+        }
+        val account = account(pack.characters.keys.map { char(it, 6) }, pack.weapons.keys.map { weapon(it, it) }, artifacts)
+        val teams = findTeams(account, pack, limit = 10).teams
+        val start = System.nanoTime()
+        val plans = teams.map { planGear(it, account, pack) }
+        val seconds = (System.nanoTime() - start) / 1e9
+        println("real sets: %.2f s, worth %.6f".format(seconds, plans.sumOf { plan -> plan.members.sumOf { it.artifacts.value } }))
+        assertTrue(seconds < 3, "took $seconds s")
     }
 }

@@ -96,10 +96,14 @@ private fun CharacterTile(c: OwnedCharacter, pack: Pack, open: () -> Unit) = Col
     Box {
         Portrait(c.key, pack, Modifier.fillMaxWidth().aspectRatio(1f))
         Pill("C${c.constellation}", Modifier.align(Alignment.TopEnd).padding(4.dp))
+        Pill("Lv. ${c.level}", Modifier.align(Alignment.BottomStart).padding(4.dp))
     }
-    Text(pack.characterName(c.key), Modifier.padding(4.dp, 4.dp, 4.dp, 0.dp), textAlign = TextAlign.Center, minLines = 2, style = MaterialTheme.typography.labelSmall)
-    Text(if (pack.hasTeamData(c.key)) "Level ${c.level}" else "No team data yet", Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp), textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Room for two lines, so tiles in a row line up.
+    val name = MaterialTheme.typography.labelSmall
+    Box(Modifier.heightIn(min = with(LocalDensity.current) { name.lineHeight.toDp() * 2 } + 10.dp).padding(3.dp, 5.dp), Alignment.Center) {
+        Text(pack.characterName(c.key), textAlign = TextAlign.Center, style = name)
+    }
+    if (!pack.hasTeamData(c.key)) Text("No team data yet", Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp), textAlign = TextAlign.Center, style = name, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 private fun LazyListScope.searchHeader(search: String, change: (String) -> Unit) = item { SearchField(search, change); Spacer(Modifier.height(8.dp)) }
@@ -113,7 +117,10 @@ fun PickCharacterScreen(pack: Pack, state: AppState, actions: Actions) {
         searchHeader(search) { search = it }
         if (choices.isEmpty()) item { Quiet("No match. You may already have this character on the Account tab.") }
         items(choices, key = { it.key }) { (key, info) ->
-            Entry(info.name, "${info.rarity}-star ${info.element.replaceFirstChar(Char::uppercase)}, ${info.weaponType}", { Portrait(key, pack, it) }) { actions.open("character:$key") }
+            Entry(info.name, "${info.rarity}-star ${info.element.replaceFirstChar(Char::uppercase)}, ${info.weaponType}", { Portrait(key, pack, it) }) {
+                search = ""
+                actions.open("character:$key")
+            }
         }
     }
 }
@@ -125,7 +132,10 @@ fun PickWeaponScreen(pack: Pack, actions: Actions) {
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
         searchHeader(search) { search = it }
         if (choices.isEmpty()) item { Quiet("No weapon has that name.") }
-        items(choices, key = { it.key }) { (key, info) -> Entry(info.name, "${info.rarity}-star ${info.weaponType}", { WeaponPicture(key, it) }) { actions.open("weapon:$key") } }
+        items(choices, key = { it.key }) { (key, info) -> Entry(info.name, "${info.rarity}-star ${info.weaponType}", { WeaponPicture(key, it) }) {
+                search = ""
+                actions.open("weapon:$key")
+            } }
     }
 }
 

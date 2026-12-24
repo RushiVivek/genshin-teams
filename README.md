@@ -34,6 +34,12 @@ python3 tools/build_pack.py --go <genshin-optimizer checkout> --rater <genshinRa
 
 It lists everything it left out. Constellation effects are written by hand in `knowledge/constellations.json`.
 
+Then make the pictures for anything new (needs `pip install pillow`):
+
+```
+python3 tools/build_art.py --go <genshin-optimizer checkout> --pack app/src/main/assets/pack.json --out app/src/main/assets/art
+```
+
 ## Release
 
 Releases are signed with one permanent key. **Back it up:** if it's lost, updates need an uninstall, which deletes the saved account.
@@ -50,4 +56,4 @@ Releases are signed with one permanent key. **Back it up:** if it's lost, update
 
 ## Credits
 
-See [CREDITS.md](CREDITS.md). The app includes data that is free for noncommercial use only.
+See [CREDITS.md](CREDITS.md). The app includes data that is free for noncommercial use only, and game pictures that belong to HoYoverse.

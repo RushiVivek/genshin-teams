@@ -58,8 +58,10 @@ class AppViewModel(
     private var suggesting: Job? = null
     private var pendingUnknown = 0
 
+    private val loading: Job
+
     init {
-        viewModelScope.launch {
+        loading = viewModelScope.launch {
             val (account, filters) = withContext(worker) { store.load() to store.loadFilters() }
             val message = store.damagedCopy?.let { "Your saved account was damaged, so it couldn't be opened. Import it again to continue." }
             mutable.update { it.copy(loading = false, account = account, filters = filters, message = message) }
@@ -69,7 +71,7 @@ class AppViewModel(
 
     fun importFile(json: String) {
         viewModelScope.launch {
-            when (val result = withContext(worker) { importGood(json, pack) }) {
+            when (val result = withContext(worker) { importGood(json, pack) }.also { loading.join() }) {
                 is ImportResult.Failed -> say(result.message)
                 is ImportResult.Ok -> {
                     pendingUnknown = result.unknownKeys.size

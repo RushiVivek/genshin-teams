@@ -56,9 +56,14 @@ fun AppUi(app: AppViewModel) {
     }
     fun withPicker(launch: () -> Unit) = try { launch() } catch (e: ActivityNotFoundException) { app.say("This phone has no app for choosing files.") }
 
+    val holder = rememberSaveableStateHolder()
     val actions = Actions(
         open = { places = ArrayList(places + it) },
-        back = { places = ArrayList(places.dropLast(1)) },
+        back = {
+            // A closed place starts fresh next time. Otherwise the editor could show, and save, old values.
+            places.lastOrNull()?.let(holder::removeState)
+            places = ArrayList(places.dropLast(1))
+        },
         importFile = { withPicker { pick.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } },
         exportFile = { withPicker { create.launch("genshin-account.json") } },
     )
@@ -98,7 +103,6 @@ fun AppUi(app: AppViewModel) {
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             // Keeps its height so the list doesn't jump.
             if (state.working || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp)) else Spacer(Modifier.height(3.dp))
-            val holder = rememberSaveableStateHolder()
             if (!state.loading) holder.SaveableStateProvider(place ?: tab.name) {
                 if (place != null) Place(place, app, state, actions)
                 else when (tab) {

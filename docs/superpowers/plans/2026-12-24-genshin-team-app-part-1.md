@@ -310,7 +310,7 @@ Screens, with bottom tabs **Teams, Abyss, Upgrades, Account** and Settings behin
 - **Account:** search, edit by hand, import and export through Android's file picker, "no team data yet" labels.
 - **Settings:** data version and credits.
 
-Importing over an existing account asks first: "Replace your current account?" No game artwork: names with element colours **(my call)**.
+Importing over an existing account asks first: "Replace your current account?" Game pictures of characters, weapons and artifacts, credited to HoYoverse.
 
 - [ ] **Step 1: Write failing tests**
 ```kotlin

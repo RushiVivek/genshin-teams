@@ -56,6 +56,7 @@ fun TeamScreen(app: AppViewModel, state: AppState, team: Team?, planned: GearPla
                 }
             }
         }
+        if (gear == null) item { Quiet("Choosing weapons and artifacts…") }
         gear?.let { plan ->
             items(plan.notes) { Quiet("$it.") }
             items(plan.members, key = { it.key }) { MemberGearCard(it, app.pack, state) }

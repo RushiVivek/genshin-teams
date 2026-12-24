@@ -19,6 +19,8 @@ private const val MAIN_STAT = 8.0
 private const val ENERGY_STEP = 6.48
 private const val TWO_PIECE_ENERGY = 20.0
 private const val ENERGY = "enerRech_"
+private const val TWO_PAIRS = 5.0
+private val SLOTS = Slot.entries.size
 
 private fun OwnedArtifact.energy(): Double =
     (if (mainStat == ENERGY) 7.8 + 44.0 * level / 20 else 0.0) + substats.filter { it.key == ENERGY }.sumOf { it.value }
@@ -50,19 +52,26 @@ private fun setBonus(pieces: Collection<OwnedArtifact>, b: Build, pack: Pack): S
     val value = when {
         full in b.sets -> 10.0
         full in b.altSets -> 8.0
-        useful == 2 -> 5.0
+        useful == 2 -> TWO_PAIRS
         useful == 1 -> 2.0
         else -> 0.0
     }
     return SetBonus(value, if (full != null) listOf(name(4, full)) else pairs.map { name(2, it) }, energy)
 }
 
-/** Ways to give two slots to each of two sets, leaving one free. */
-private val pairSplits: List<Pair<Set<Slot>, Set<Slot>>> = Slot.entries.flatMap { a1 ->
-    Slot.entries.filter { it > a1 }.flatMap { a2 ->
-        val rest = Slot.entries - setOf(a1, a2)
-        rest.map { free -> setOf(a1, a2) to (rest - free).toSet() }
+/** Ways to give two slots to one set (1) and two to another (2), leaving one free (0). */
+private val pairSplits: List<IntArray> = Slot.entries.indices.flatMap { a1 ->
+    (a1 + 1 until SLOTS).flatMap { a2 ->
+        val rest = Slot.entries.indices - setOf(a1, a2)
+        rest.map { free -> IntArray(SLOTS) { if (it == a1 || it == a2) 1 else if (it == free) 0 else 2 } }
     }
+}
+
+/** The best piece of one set for each slot, with its numbers in arrays because pairs of sets are tried by the thousand. */
+private class Row(val pieces: Map<Slot, OwnedArtifact>, worth: Map<String, Double>) {
+    val has = BooleanArray(SLOTS) { Slot.entries[it] in pieces }
+    val worth = DoubleArray(SLOTS) { i -> pieces[Slot.entries[i]]?.let { worth.getValue(it.id) } ?: 0.0 }
+    val energy = DoubleArray(SLOTS) { i -> pieces[Slot.entries[i]]?.energy() ?: 0.0 }
 }
 
 /**
@@ -89,6 +98,7 @@ fun pickArtifacts(key: String, b: Build, weapon: OwnedWeapon?, available: List<O
     val fullSets = b.sets + b.altSets
     val pairSets = available.map { it.setKey }.distinct()
         .filter { pack.sets[it]?.twoPiece.let { effect -> effect != null && effect in b.comboEffects } }
+    val pairEnergy = pairSets.map { if (pack.sets[it]?.twoPiece == ENERGY) TWO_PIECE_ENERGY else 0.0 }
 
     var best: Map<Slot, OwnedArtifact> = emptyMap()
     var bestValue = Double.NEGATIVE_INFINITY
@@ -113,11 +123,25 @@ fun pickArtifacts(key: String, b: Build, weapon: OwnedWeapon?, available: List<O
                 if (fixed.size == 4) consider(fixed + listOfNotNull(any[free]?.let { free to it }))
             }
         }
-        for (i in pairSets.indices) for (j in pairSets.indices) if (i != j) {
-            val first = bySet.getValue(pairSets[i])
-            val second = bySet.getValue(pairSets[j])
-            for ((a, c) in pairSplits) if (first.keys.containsAll(a) && second.keys.containsAll(c)) {
-                consider(any + a.associateWith(first::getValue) + c.associateWith(second::getValue))
+        val rows = pairSets.map { Row(bySet.getValue(it), worth) }
+        val loose = Row(any, worth)
+        for (i in rows.indices) for (j in i + 1 until rows.size) {
+            val from = arrayOf(loose, rows[i], rows[j])
+            val setEnergy = pairEnergy[i] + pairEnergy[j]
+            for (split in pairSplits) {
+                var value = TWO_PAIRS
+                var energy = baseEnergy + setEnergy
+                var complete = true
+                for (slot in 0 until SLOTS) {
+                    val row = from[split[slot]]
+                    if (split[slot] != 0 && !row.has[slot]) { complete = false; break }
+                    value += row.worth[slot]
+                    energy += row.energy[slot]
+                }
+                // The same sum as judge(), without building the pieces unless they could win.
+                if (complete && value - (b.energyTarget - energy).coerceAtLeast(0.0) / ENERGY_STEP > bestValue - 1e-9) {
+                    consider(Slot.entries.mapNotNull { slot -> from[split[slot.ordinal]].pieces[slot]?.let { slot to it } }.toMap())
+                }
             }
         }
         for (set in pairSets) {

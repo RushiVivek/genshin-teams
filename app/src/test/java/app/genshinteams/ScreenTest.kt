@@ -81,6 +81,28 @@ class ScreenTest {
         Assert.assertEquals("Bennett" to 6, saved.key to saved.constellation)
     }
 
+    @Test fun `the editor shows the account as it is now`() {
+        open(withAccount = true)
+        ui.onNodeWithText("Account").performClick()
+        ui.onNodeWithText("Bennett").performClick()
+        ui.onNodeWithText("90").performTextReplacement("70")
+        ui.onNodeWithContentDescription("Back").performClick()
+        ui.onNodeWithText("Bennett").performClick()
+        ui.onNodeWithText("70").assertDoesNotExist()
+        ui.onNodeWithText("90").assertExists()
+    }
+
+    @Test fun `adding several characters starts each search fresh`() {
+        open(withAccount = false)
+        ui.onNodeWithText("Add characters by hand").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("benn")
+        ui.onNodeWithText("Bennett").performClick()
+        ui.onNodeWithText("Save").performClick()
+        settle()
+        ui.onNodeWithText("No match", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Aino").assertExists()
+    }
+
     @Test fun `a team opens with its gear`() {
         open(withAccount = true)
         picture("teams")

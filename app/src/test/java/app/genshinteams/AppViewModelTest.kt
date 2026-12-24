@@ -55,6 +55,23 @@ class AppViewModelTest {
         assertNull(app.now.pendingImport)
     }
 
+    @Test fun `a file opened while the saved account loads still asks first`() {
+        start().run { upsertCharacter(owned("Qiqi")); settle() }
+        // Holds back the first job, which is loading the account.
+        var held: Runnable? = null
+        val slow = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                if (held == null) held = block else dispatcher.dispatch(context, block)
+            }
+        }
+        val app = AppViewModel(AccountStore(folder.root), realPack, slow)
+        scheduler.runCurrent()
+        app.importFile(exportGood(sampleAccount)); settle()
+        held!!.run(); settle()
+        assertEquals(listOf("Qiqi"), app.now.account.characters.map { it.key })
+        assertNotNull(app.now.pendingImport)
+    }
+
     @Test fun `items newer than our data are reported`() {
         val app = start()
         app.importFile(exportGood(sampleAccount.copy(characters = sampleAccount.characters + owned("Futura")))); settle()

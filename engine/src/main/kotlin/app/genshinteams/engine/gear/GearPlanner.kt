@@ -22,7 +22,9 @@ private const val MASTERY = "eleMas"
 private fun Build.isMastery() = listOf(Slot.sands, Slot.circlet).all { mainStats[it] == listOf(MASTERY) }
 
 private fun chooseBuild(key: String, team: Team, pack: Pack): Build {
-    val builds = pack.builds.getValue(key)
+    val constellation = team.members.first { it.key == key }.constellation
+    // Some builds only work from a certain constellation.
+    val builds = pack.builds.getValue(key).let { all -> all.filter { it.recommendedConstellation <= constellation }.ifEmpty { all } }
     val elements = team.members.map { pack.characters.getValue(it.key).element }
     // Hyperbloom and burgeon: the trigger wants Elemental Mastery.
     if ("dendro" in elements && "hydro" in elements && pack.characters.getValue(key).element in setOf("electro", "pyro")) {

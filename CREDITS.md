@@ -10,3 +10,6 @@
 built with them, may only be used for noncommercial purposes. Our own code is [MIT](LICENSE).
 
 This is a fan-made project. It is not made or endorsed by HoYoverse. Genshin Impact and its content belong to HoYoverse.
+
+The character, weapon and artifact pictures in `app/src/main/assets/art` belong to HoYoverse. They come from the game by
+way of Genshin Optimizer and were made smaller. No license here covers them: they are used as fan content, free of charge.
