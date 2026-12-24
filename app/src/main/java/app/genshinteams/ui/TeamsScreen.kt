@@ -4,10 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
@@ -16,6 +20,7 @@ import app.genshinteams.engine.pack.Pack
 import app.genshinteams.engine.pack.hasTeamData
 import app.genshinteams.engine.score.Filters
 import app.genshinteams.engine.score.Team
+import app.genshinteams.engine.score.TeamMember
 import kotlin.math.roundToInt
 
 /** Teamwork and the two constellations that matter most. */
@@ -23,11 +28,16 @@ const val SHORT_REASONS = 3
 
 fun teamId(team: Team): String = team.members.joinToString(",") { it.key }
 
+/** From the current patches, so a new player sees what a suggestion looks like. */
+private val EXAMPLE = listOf("Varka", "Durin", "Nicole", "Prune")
+
 /** Shown on every tab until there is an account to work with. */
 @Composable
-fun StartHere(actions: Actions) = Column(
-    Modifier.fillMaxSize().padding(horizontal = 20.dp), Arrangement.Center,
+fun StartHere(pack: Pack, actions: Actions) = Column(
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp, 8.dp, 20.dp, 24.dp),
 ) {
+    PartyStrip(EXAMPLE.mapNotNull { key -> pack.characters[key]?.let { TeamMember(key, if (it.rarity == 4) 6 else 0, 0, 0.0) } }, pack)
+    Quiet("An example: Varka with Hexerei teammates", Modifier.padding(top = 8.dp, bottom = 24.dp))
     Text("See the best teams you can build", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(8.dp))
     Quiet("Add your characters, weapons and artifacts. Your account stays on this phone.")
@@ -41,7 +51,7 @@ fun StartHere(actions: Actions) = Column(
 
 @Composable
 fun TeamsScreen(app: AppViewModel, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(actions)
+    if (state.account.characters.isEmpty()) return StartHere(app.pack, actions)
     val search = state.search ?: return
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         item { FilterBar(app, state, actions) }
@@ -99,17 +109,18 @@ fun FiltersScreen(app: AppViewModel, state: AppState) {
     val filters = state.filters
     val people = state.account.characters.filter { app.pack.hasTeamData(it.key) }.sortedBy { app.pack.characterName(it.key) }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
-        item { Quiet("Build around up to four characters, or leave some out. Abyss follows the same choices.", Modifier.padding(bottom = 12.dp)) }
+        item { Quiet("Use up to four characters in every team, or skip some. Abyss follows the same choices.", Modifier.padding(bottom = 12.dp)) }
         items(people, key = { it.key }) { c ->
             FlowRow(
-                Modifier.fillMaxWidth().testTag("filter:${c.key}"), Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("filter:${c.key}"), Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(app.pack.characterName(c.key), Modifier.weight(1f).widthIn(min = 110.dp), style = MaterialTheme.typography.titleSmall)
+                Portrait(c.key, app.pack, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)))
+                Text(app.pack.characterName(c.key), Modifier.weight(1f).widthIn(min = 80.dp), style = MaterialTheme.typography.titleSmall)
                 val locked = c.key in filters.locked
                 val excluded = c.key in filters.excluded
-                FilterChip(locked, { app.setFilters(if (locked) filters.copy(locked = filters.locked - c.key) else Filters(filters.locked + c.key, filters.excluded - c.key)) }, { Text("Must use") }, enabled = locked || filters.locked.size < 4)
-                FilterChip(excluded, { app.setFilters(if (excluded) filters.copy(excluded = filters.excluded - c.key) else Filters(filters.locked - c.key, filters.excluded + c.key)) }, { Text("Leave out") })
+                FilterChip(locked, { app.setFilters(if (locked) filters.copy(locked = filters.locked - c.key) else Filters(filters.locked + c.key, filters.excluded - c.key)) }, { Text("Use") }, enabled = locked || filters.locked.size < 4)
+                FilterChip(excluded, { app.setFilters(if (excluded) filters.copy(excluded = filters.excluded - c.key) else Filters(filters.locked - c.key, filters.excluded + c.key)) }, { Text("Skip") })
             }
         }
     }

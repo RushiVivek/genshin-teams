@@ -1,9 +1,11 @@
 package app.genshinteams.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -12,10 +14,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
 import app.genshinteams.AppViewModel
@@ -60,36 +65,71 @@ fun TeamScreen(app: AppViewModel, state: AppState, team: Team?, planned: GearPla
 
 @Composable
 private fun MemberGearCard(gear: MemberGear, pack: Pack, state: AppState) {
-    val info = pack.characters.getValue(gear.key)
     val build = pack.builds[gear.key]?.find { it.name == gear.buildName }
-    fun from(id: String) = gear.takenFrom[id]?.let { "Take from ${pack.characterName(it)}" }
-    Column(Modifier.fillMaxWidth().testTag("gear").clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.fillMaxWidth().background(elementColor(info.element)).padding(12.dp, 8.dp)) {
-            Text(info.name, color = Color.White, style = MaterialTheme.typography.titleMedium)
-            // "(R)" only marks the author's recommended build.
-            build?.label?.removePrefix("(R)")?.trim()?.takeIf { it.isNotEmpty() }?.let { Text(it, color = Color.White, style = MaterialTheme.typography.bodySmall) }
-        }
-        Column(Modifier.padding(12.dp, 8.dp)) {
-            val weapon = gear.weapon
-            if (weapon == null) LabelledLine("Weapon", "No free ${info.weaponType}")
-            else LabelledLine("Weapon", "${pack.weaponName(weapon.key)} R${weapon.refinement}, level ${weapon.level}", from(weapon.id))
+    val pieces = gear.artifacts.pieces
+    Column(Modifier.fillMaxWidth().testTag("gear").clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
+        // "(R)" only marks the author's recommended build.
+        CharacterBanner(gear.key, pack, build?.label?.removePrefix("(R)")?.trim()?.ifEmpty { null })
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
+            WeaponRow(gear, pack)
             if (state.account.artifacts.isNotEmpty()) {
-                if (gear.artifacts.activeSets.isNotEmpty()) LabelledLine("Set bonus", gear.artifacts.activeSets.joinToString("\n"))
-                Slot.entries.forEach { slot ->
-                    val piece = gear.artifacts.pieces[slot]
-                    if (piece == null) LabelledLine(slotName(slot), "None free")
-                    else LabelledLine(slotName(slot), "${pack.setName(piece.setKey)} +${piece.level}, ${statName(piece.mainStat)}", from(piece.id))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Slot.entries.forEach { ArtifactTile(it, gear, pack, Modifier.weight(1f)) } }
+                if (gear.artifacts.activeSets.isNotEmpty()) Text(gear.artifacts.activeSets.joinToString(", "), style = MaterialTheme.typography.titleSmall)
+            }
+            // Pieces from the same person go on one line.
+            Slot.entries.mapNotNull { slot -> pieces[slot]?.let { piece -> gear.takenFrom[piece.id]?.let { it to slot } } }.groupBy({ it.first }, { it.second }).forEach { (from, slots) ->
+                Text("Take the ${slots.joinToString { it.name }} from ${pack.characterName(from)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column {
+                gear.wantedSet?.let { LabelledLine("Farm", "4-piece ${pack.setName(it)}") }
+                listOf(Slot.sands, Slot.goblet, Slot.circlet).forEach { slot ->
+                    gear.targetStats[slot]?.takeIf { it.isNotEmpty() }?.let { LabelledLine(slotName(slot), it.joinToString(" or ", transform = ::statName)) }
                 }
-                gear.artifacts.notes.filterNot { it.startsWith("No ") }.forEach { LabelledLine("Note", it) }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            gear.wantedSet?.let { LabelledLine("Farm", "4-piece ${pack.setName(it)}") }
-            listOf(Slot.sands, Slot.goblet, Slot.circlet).forEach { slot ->
-                gear.targetStats[slot]?.takeIf { it.isNotEmpty() }?.let { LabelledLine("Aim for", "${slotName(slot)}: " + it.joinToString(" or ", transform = ::statName)) }
-            }
-            build?.energyTarget?.takeIf { it > 100 }?.let {
-                LabelledLine("Energy", "Aim for $it% Energy Recharge" + if (state.account.artifacts.isEmpty()) "" else ". This gear gives ${gear.artifacts.energy.roundToInt()}%")
+                build?.energyTarget?.takeIf { it > 100 }?.let {
+                    LabelledLine("Energy", "Aim for $it% Energy Recharge" + if (state.account.artifacts.isEmpty()) "" else ". This gear gives ${gear.artifacts.energy.roundToInt()}%")
+                }
             }
         }
     }
+}
+
+@Composable
+private fun WeaponRow(gear: MemberGear, pack: Pack) {
+    val weapon = gear.weapon
+    if (weapon == null) return Quiet("No free ${pack.characters.getValue(gear.key).weaponType} for this character.")
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val from = gear.takenFrom[weapon.id]
+        Worn(from, pack) { WeaponPicture(weapon.key, Modifier.size(60.dp).clip(RoundedCornerShape(10.dp))) }
+        Column(Modifier.weight(1f)) {
+            Text(pack.weaponName(weapon.key), style = MaterialTheme.typography.titleSmall)
+            Quiet("Level ${weapon.level}, R${weapon.refinement}")
+            if (from != null) Text("Take from ${pack.characterName(from)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun ArtifactTile(slot: Slot, gear: MemberGear, pack: Pack, modifier: Modifier) {
+    val piece = gear.artifacts.pieces[slot]
+    val what = if (piece == null) "No free ${slot.name}" else "${slotName(slot)}: ${pack.setName(piece.setKey)}, level ${piece.level}, ${statName(piece.mainStat)}"
+    Column(modifier.clearAndSetSemantics { contentDescription = what }, horizontalAlignment = Alignment.CenterHorizontally) {
+        val shape = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+        if (piece == null) Box(shape.background(MaterialTheme.colorScheme.surfaceVariant))
+        else Worn(gear.takenFrom[piece.id], pack) {
+            ArtifactPicture(piece.setKey, slot, shape)
+            Pill("+${piece.level}", Modifier.align(Alignment.BottomEnd).padding(3.dp))
+        }
+        Text(
+            piece?.let { shortStat(it.mainStat) } ?: "None", Modifier.padding(top = 3.dp), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Puts a small portrait of whoever wears the item now in its corner. */
+@Composable
+private fun Worn(by: String?, pack: Pack, item: @Composable BoxScope.() -> Unit) = Box {
+    item()
+    if (by != null) Portrait(by, pack, Modifier.align(Alignment.TopStart).size(24.dp).clip(CircleShape).border(1.5.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape))
 }

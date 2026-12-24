@@ -39,7 +39,7 @@ fun SettingsScreen(pack: Pack, actions: Actions) =
                 Quiet(credit.detail)
             }
         }
-        Quiet("This is a fan-made app. It isn't made or endorsed by HoYoverse.", Modifier.padding(top = 12.dp))
+        Quiet("This is a fan-made app. It isn't made or endorsed by HoYoverse, which owns the character, weapon and artifact pictures.", Modifier.padding(top = 12.dp))
     }
 
 @Composable

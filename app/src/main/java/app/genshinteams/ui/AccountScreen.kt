@@ -5,6 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,8 +20,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
 import app.genshinteams.AppViewModel
@@ -36,33 +41,33 @@ fun AccountScreen(app: AppViewModel, state: AppState, actions: Actions) {
     var weapons by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<OwnedWeapon?>(null) }
     val account = state.account
-    LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(actions.importFile) { Text("Import a scan file") }
-                if (account.characters.isNotEmpty() || account.weapons.isNotEmpty()) OutlinedButton(actions.exportFile) { Text("Export") }
+    val found = account.characters.filter { pack.characterName(it.key).contains(search.trim(), true) }.sortedBy { pack.characterName(it.key) }
+    LazyVerticalGrid(
+        GridCells.Adaptive(76.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(actions.importFile) { Text("Import a scan file") }
+                    if (account.characters.isNotEmpty() || account.weapons.isNotEmpty()) OutlinedButton(actions.exportFile) { Text("Export") }
+                }
+                Quiet("${account.artifacts.size} artifacts. They come from scan files.", Modifier.padding(vertical = 4.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    SegmentedButton(!weapons, { weapons = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Characters ${account.characters.size}") }
+                    SegmentedButton(weapons, { weapons = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Weapons ${account.weapons.size}") }
+                }
+                SearchField(search) { search = it }
+                TextButton({ actions.open(if (weapons) "pick-weapon" else "pick-character") }) { Text(if (weapons) "Add a weapon" else "Add a character") }
             }
-            Quiet("${account.artifacts.size} artifacts. They come from scan files.", Modifier.padding(vertical = 4.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                SegmentedButton(!weapons, { weapons = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Characters ${account.characters.size}") }
-                SegmentedButton(weapons, { weapons = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Weapons ${account.weapons.size}") }
-            }
-            SearchField(search) { search = it }
-            TextButton({ actions.open(if (weapons) "pick-weapon" else "pick-character") }) { Text(if (weapons) "Add a weapon" else "Add a character") }
         }
         if (weapons) items(
             account.weapons.filter { pack.weaponName(it.key).contains(search.trim(), true) }
                 .sortedWith(compareByDescending<OwnedWeapon> { pack.weapons[it.key]?.rarity ?: 0 }.thenBy { pack.weaponName(it.key) }),
-            key = { it.id },
+            key = { it.id }, span = { GridItemSpan(maxLineSpan) },
         ) { w ->
-            Entry(pack.weaponName(w.key), "Level ${w.level}, R${w.refinement}" + (w.location?.let { ", used by ${pack.characterName(it)}" } ?: ""), null) { removing = w }
-        } else items(
-            account.characters.filter { pack.characterName(it.key).contains(search.trim(), true) }.sortedBy { pack.characterName(it.key) },
-            key = { it.key },
-        ) { c ->
-            val note = if (pack.hasTeamData(c.key)) "" else ", no team data yet"
-            Entry(pack.characterName(c.key), "Level ${c.level}, C${c.constellation}$note", pack.characters[c.key]?.element) { actions.open("character:${c.key}") }
-        }
+            Entry(pack.weaponName(w.key), "Level ${w.level}, R${w.refinement}" + (w.location?.let { ", used by ${pack.characterName(it)}" } ?: ""), { WeaponPicture(w.key, it) }) { removing = w }
+        } else items(found, key = { it.key }) { c -> CharacterTile(c, pack) { actions.open("character:${c.key}") } }
     }
     removing?.let { w -> RemoveDialog(pack.weaponName(w.key), "It will no longer be used in suggestions.", { removing = null }) { app.removeWeapon(w.id) } }
 }
@@ -72,15 +77,29 @@ private fun SearchField(value: String, change: (String) -> Unit) =
     OutlinedTextField(value, change, Modifier.fillMaxWidth(), label = { Text("Search") }, singleLine = true)
 
 @Composable
-private fun Entry(title: String, detail: String, element: String?, open: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 56.dp).padding(vertical = 6.dp),
+private fun Entry(title: String, detail: String, picture: @Composable (Modifier) -> Unit, open: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 6.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    if (element != null) Box(Modifier.size(6.dp, 36.dp).clip(RoundedCornerShape(3.dp)).background(elementColor(element)))
+    picture(Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
     Column {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Quiet(detail)
     }
+}
+
+@Composable
+private fun CharacterTile(c: OwnedCharacter, pack: Pack, open: () -> Unit) = Column(
+    Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = open),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Box {
+        Portrait(c.key, pack, Modifier.fillMaxWidth().aspectRatio(1f))
+        Pill("C${c.constellation}", Modifier.align(Alignment.TopEnd).padding(4.dp))
+    }
+    Text(pack.characterName(c.key), Modifier.padding(4.dp, 4.dp, 4.dp, 0.dp), textAlign = TextAlign.Center, minLines = 2, style = MaterialTheme.typography.labelSmall)
+    Text(if (pack.hasTeamData(c.key)) "Level ${c.level}" else "No team data yet", Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp), textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 private fun LazyListScope.searchHeader(search: String, change: (String) -> Unit) = item { SearchField(search, change); Spacer(Modifier.height(8.dp)) }
@@ -94,7 +113,7 @@ fun PickCharacterScreen(pack: Pack, state: AppState, actions: Actions) {
         searchHeader(search) { search = it }
         if (choices.isEmpty()) item { Quiet("No match. You may already have this character on the Account tab.") }
         items(choices, key = { it.key }) { (key, info) ->
-            Entry(info.name, "${info.rarity}-star ${info.element.replaceFirstChar(Char::uppercase)}, ${info.weaponType}", info.element) { actions.open("character:$key") }
+            Entry(info.name, "${info.rarity}-star ${info.element.replaceFirstChar(Char::uppercase)}, ${info.weaponType}", { Portrait(key, pack, it) }) { actions.open("character:$key") }
         }
     }
 }
@@ -106,7 +125,7 @@ fun PickWeaponScreen(pack: Pack, actions: Actions) {
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
         searchHeader(search) { search = it }
         if (choices.isEmpty()) item { Quiet("No weapon has that name.") }
-        items(choices, key = { it.key }) { (key, info) -> Entry(info.name, "${info.rarity}-star ${info.weaponType}", null) { actions.open("weapon:$key") } }
+        items(choices, key = { it.key }) { (key, info) -> Entry(info.name, "${info.rarity}-star ${info.weaponType}", { WeaponPicture(key, it) }) { actions.open("weapon:$key") } }
     }
 }
 
@@ -137,10 +156,9 @@ fun EditCharacterScreen(key: String, app: AppViewModel, state: AppState, actions
     val numbers = talents.map { inRange(it, 15) }
     val chosenLevel = inRange(level, MAX_LEVEL)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
-        Text(
-            app.pack.characterName(key), Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(elementColor(info?.element.orEmpty())).padding(12.dp),
-            color = Color.White, style = MaterialTheme.typography.titleLarge,
-        )
+        Box(Modifier.clip(RoundedCornerShape(14.dp))) {
+            CharacterBanner(key, app.pack, info?.let { "${it.rarity}-star ${it.element.replaceFirstChar(Char::uppercase)}, ${it.weaponType}" })
+        }
         NumberField("Level", level, MAX_LEVEL, Modifier.fillMaxWidth()) { level = it }
         Column {
             Text("Constellation", style = MaterialTheme.typography.titleSmall)

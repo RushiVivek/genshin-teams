@@ -7,7 +7,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import app.genshinteams.engine.model.Slot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
@@ -18,7 +22,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun AbyssScreen(pack: Pack, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(actions)
+    if (state.account.characters.isEmpty()) return StartHere(pack, actions)
     val plan = state.abyss
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         if (plan == null) item {
@@ -39,7 +43,7 @@ private fun Half(title: String, team: Team, pack: Pack, open: () -> Unit) = Colu
 
 @Composable
 fun UpgradesScreen(pack: Pack, state: AppState, actions: Actions) {
-    if (state.account.characters.isEmpty()) return StartHere(actions)
+    if (state.account.characters.isEmpty()) return StartHere(pack, actions)
     val upgrades = state.upgrades ?: return Quiet("Working out what to do next…", Modifier.padding(16.dp))
     val builds = upgrades.filterIsInstance<Upgrade.Build>().filter { it.gain.roundToInt() >= 1 }
     val farms = upgrades.filterIsInstance<Upgrade.Farm>()
@@ -55,9 +59,13 @@ fun UpgradesScreen(pack: Pack, state: AppState, actions: Actions) {
         }
         if (farms.isNotEmpty()) item { ScreenTitle("Farm next", Modifier.padding(top = 12.dp)) }
         items(farms) {
-            Column {
-                Text(pack.setName(it.set), style = MaterialTheme.typography.titleMedium)
-                Quiet("For " + it.forCharacters.joinToString { key -> pack.characterName(key) })
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                val slot = pack.sets[it.set]?.slots?.minOrNull() ?: Slot.flower
+                ArtifactPicture(it.set, slot, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+                Column(Modifier.weight(1f)) {
+                    Text(pack.setName(it.set), style = MaterialTheme.typography.titleMedium)
+                    Quiet("For " + it.forCharacters.joinToString { key -> pack.characterName(key) })
+                }
             }
         }
         if (away.isNotEmpty()) item { ScreenTitle("One character away", Modifier.padding(top = 12.dp)) }

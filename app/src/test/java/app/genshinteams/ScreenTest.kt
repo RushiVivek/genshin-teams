@@ -7,6 +7,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import app.genshinteams.engine.good.exportGood
+import app.genshinteams.engine.model.Account
+import app.genshinteams.engine.pack.*
+import app.genshinteams.engine.model.OwnedArtifact
+import app.genshinteams.engine.model.OwnedWeapon
+import app.genshinteams.engine.model.Slot
 import app.genshinteams.ui.AppUi
 import app.genshinteams.engine.plan.Upgrade
 import app.genshinteams.ui.TeamsTheme
@@ -31,8 +36,8 @@ class ScreenTest {
 
     private lateinit var app: AppViewModel
 
-    private fun open(withAccount: Boolean, dark: Boolean = false, fontScale: Float = 1f) {
-        if (withAccount) AccountStore(folder.root).save(sampleAccount)
+    private fun open(withAccount: Boolean, account: Account = sampleAccount, dark: Boolean = false, fontScale: Float = 1f) {
+        if (withAccount) AccountStore(folder.root).save(account)
         app = AppViewModel(AccountStore(folder.root), realPack, Dispatchers.Default)
         ui.setContent {
             val density = LocalDensity.current
@@ -85,7 +90,7 @@ class ScreenTest {
         ui.onNodeWithText("Bennett C1", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Show all reasons").performClick()
         ui.onNodeWithText("Bennett C1", substring = true).assertExists()
-        ui.onNode(hasScrollAction()).performScrollToNode(hasText("Aim for", substring = true))
+        ui.onNode(hasScrollAction()).performScrollToNode(hasText("Aim for", substring = true) and hasAnyAncestor(hasTestTag("gear")))
         picture("team-gear")
         ui.onNodeWithContentDescription("Back").performClick()
         ui.onAllNodesWithTag("team")[0].assertIsDisplayed()
@@ -94,7 +99,7 @@ class ScreenTest {
     @Test fun `a left out character disappears from teams`() {
         open(withAccount = true)
         ui.onNodeWithText("Choose characters").performClick()
-        ui.onNode(hasText("Leave out") and hasAnyAncestor(hasTestTag("filter:Bennett"))).performClick()
+        ui.onNode(hasText("Skip") and hasAnyAncestor(hasTestTag("filter:Bennett"))).performClick()
         settle()
         picture("filters")
         Assert.assertEquals(setOf("Bennett"), app.state.value.filters.excluded)
@@ -135,7 +140,45 @@ class ScreenTest {
         ui.onAllNodes(hasTestTag("upgrade:${teams.first()}")).assertCountEquals(1)
     }
 
-    @Test fun `dark theme`() { open(withAccount = true, dark = true); picture("teams-dark") }
+    @Test fun `every character, weapon and set has a picture`() {
+        val art = java.io.File("src/main/assets/art")
+        Assert.assertEquals(emptyList<String>(), realPack.characters.keys.filterNot { art.resolve("character/$it.webp").exists() })
+        Assert.assertEquals(emptyList<String>(), realPack.weapons.keys.filterNot { art.resolve("item/$it.webp").exists() })
+        Assert.assertEquals(emptyList<String>(), realPack.sets.flatMap { (k, s) -> s.slots.map { "$k-$it" } }.filterNot { art.resolve("item/$it.webp").exists() })
+    }
 
-    @Test fun `large text`() { open(withAccount = true, fontScale = 1.8f); picture("teams-large") }
+    @Test fun `items newer than the app still show`() {
+        val newer = sampleAccount.copy(
+            characters = sampleAccount.characters + owned("Futura", 2),
+            weapons = sampleAccount.weapons + OwnedWeapon("n", "FutureBlade", 90, 6, 1, "Futura"),
+            artifacts = sampleAccount.artifacts + Slot.entries.map { OwnedArtifact("n$it", "FutureSet", it, 20, 5, "critRate_", emptyList(), "Futura") },
+        )
+        open(withAccount = true, account = newer)
+        listOf("Abyss", "Upgrades", "Account").forEach { ui.onNodeWithText(it).performClick() }
+        ui.onNode(hasSetTextAction()).performTextInput("Fut")
+        ui.onNodeWithText("No team data yet").performClick()
+        ui.onNodeWithText("Save").assertExists()
+        ui.onNodeWithContentDescription("Back").performClick()
+        ui.onNodeWithText("Weapons", substring = true).performClick()
+        ui.onNodeWithText("FutureBlade").assertExists()
+        ui.onNodeWithText("Teams").performClick()
+        ui.onAllNodesWithTag("team")[0].performClick()
+        waitFor { ui.onAllNodesWithTag("gear").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun tour(prefix: String, dark: Boolean) {
+        open(withAccount = true, account = recentAccount, dark = dark)
+        picture("$prefix-teams")
+        ui.onAllNodesWithTag("team")[0].performClick()
+        waitFor { ui.onAllNodesWithTag("gear").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(hasScrollAction()).performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.45f, durationMillis = 800) }
+        picture("$prefix-gear")
+        ui.onNodeWithContentDescription("Back").performClick()
+        listOf("Abyss", "Upgrades", "Account").forEach { ui.onNodeWithText(it).performClick(); picture("$prefix-${it.lowercase()}") }
+    }
+
+    @Test fun `pictures of a recent account, light`() = tour("light", false)
+    @Test fun `pictures of a recent account, dark`() = tour("dark", true)
+
+    @Test fun `large text`() { open(withAccount = true, account = recentAccount, fontScale = 1.8f); picture("teams-large") }
 }
