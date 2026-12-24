@@ -143,7 +143,7 @@ fun rateMember(c: OwnedCharacter, pack: Pack): MemberRating
 fun weaponScore(w: OwnedWeapon, b: Build, pack: Pack): Double                 // 0..100
 fun buildLevel(c: OwnedCharacter, account: Account, pack: Pack): Double       // 0..100
 ```
-- **Constellations, for everyone:** C1 to C6 add 3, 5, 2, 3, 2, 6 by default. An entry in `constellationEffects` replaces the default for that constellation. The reason is ours when written, else the constellation's name.
+- **Constellations, for everyone:** C1 to C6 add 5, 10, 3, 5, 3, 14 by default. An entry in `constellationEffects` replaces the default for that constellation. The reason is ours when written, else the constellation's name.
 - `rating` = 60 + constellation changes, minus 20 if below the build's `recommendedConstellation`, limited to 0..100.
 - `weaponScore` = 100 − 5 × place in the list, or rarity × 8 when unlisted; times 0.7 + 0.3 × level/90. Wrong weapon type is 0.
 - `buildLevel` = 40% level/90, 20% mean talent/10 (max 1), 20% equipped `weaponScore`, 20% equipped artifact value ÷ 40 (max 1).
@@ -201,7 +201,7 @@ data class TeamSearch(val teams: List<Team>, val noTeamData: List<String>, val m
 fun findTeams(account: Account, pack: Pack, filters: Filters = Filters(), limit: Int = 50): TeamSearch
 ```
 - Chemistry = geometric mean of the six pair scores × 10. A met constellation's `pairs` replaces a pair score when higher. Teams with a pair at 0 or chemistry under 60 are dropped, as are teams that break a rule.
-- Score = 45% chemistry + 25% mean rating + 30% mean build, minus 10 when total survival is 6 or less (with a warning), minus 5 when nobody is an on-field character.
+- Score = 40% chemistry + 35% mean rating + 25% mean build, minus 10 when total survival is 6 or less (with a warning), minus 5 when nobody is an on-field character.
 - Only one Traveler element per team. Ties sort by member keys so results are stable.
 
 - [ ] **Step 1: Write failing tests**
@@ -229,7 +229,7 @@ data class MemberGear(val key: String, val weapon: OwnedWeapon?, val artifacts: 
 data class GearPlan(val members: List<MemberGear>, val notes: List<String>)
 fun planGear(team: Team, account: Account, pack: Pack, usedIds: Set<String> = emptySet()): GearPlan
 ```
-Build: use the one marked `(R)`, except that an Electro or Pyro member with an Elemental Mastery build uses it when the team has both Dendro and Hydro. Weapons: take each member's best 6 by `weaponScore` and choose the highest-scoring combination without reuse. Artifacts: choose on-field damage dealers first, then other damage dealers, then the rest, removing used pieces each time. `takenFrom` maps an item id to its current wearer when that is someone else.
+Build: use the one marked `(R)`, except that an Electro or Pyro member with an Elemental Mastery build uses it when the team has both Dendro and Hydro. Weapons: take each member's best 6 by `weaponScore` and choose the highest-scoring combination without reuse. Artifacts: members choose in turn, on-field damage dealers first, removing used pieces each time. Also try each member going first and keep the best total, weighting on-field damage dealers 1.3 and other damage dealers 1.15. `takenFrom` maps an item id to its current wearer when that is someone else.
 
 - [ ] **Step 1: Write failing tests**
 ```kotlin

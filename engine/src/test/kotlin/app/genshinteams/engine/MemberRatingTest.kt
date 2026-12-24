@@ -9,7 +9,7 @@ class MemberRatingTest {
 
     @Test fun `C6 rates higher than C0`() = assertTrue(rating("Sucrose", 6).rating > rating("Sucrose", 0).rating)
 
-    @Test fun `defaults add up`() = assertEquals(60 + 3 + 5 + 2 + 3 + 2 + 6, rating("Sucrose", 6).rating)
+    @Test fun `defaults add up`() = assertEquals(60 + 5 + 10 + 3 + 5 + 3 + 14, rating("Sucrose", 6).rating)
 
     @Test fun `only met constellations give reasons`() =
         assertEquals(listOf("C1: Sucrose C1", "C2: Sucrose C2"), rating("Sucrose", 2).reasons)

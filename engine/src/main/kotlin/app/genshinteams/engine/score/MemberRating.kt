@@ -7,7 +7,7 @@ import app.genshinteams.engine.pack.*
 data class MemberRating(val rating: Int, val reasons: List<String>)
 
 /** What C1 to C6 are worth when nobody has written something better. */
-private val defaultChange = listOf(3, 5, 2, 3, 2, 6)
+private val defaultChange = listOf(5, 10, 3, 5, 3, 14)
 private const val BASE_RATING = 60
 private const val BELOW_RECOMMENDED = 20
 private const val WELL_BUILT = 40.0
