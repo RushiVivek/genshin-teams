@@ -50,4 +50,21 @@ class RealPackTest {
             assertTrue(planGear(team, account, pack).members.all { it.weapon != null && it.artifacts.pieces.size == 5 })
         }
     }
+
+    @Test fun `every guide team can be found`() {
+        assertTrue(pack.guideTeams.size >= 40)
+        pack.guideTeams.forEach { keys ->
+            val team = findTeams(account(keys.map { char(it, if (pack.characters.getValue(it).rarity == 4) 6 else 0) }), pack).teams
+            assertEquals(keys.toSet(), team.singleOrNull()?.members?.map { it.key }?.toSet(), "$keys")
+        }
+    }
+
+    @Test fun `new characters get teams that suit them, not just old C6 ones`() {
+        val everyone = account(pack.characters.keys.map { char(it, if (pack.characters.getValue(it).rarity == 4) 6 else 0) })
+        for (key in listOf("Odette", "Sandrone", "Vesna", "Vodyanitsa", "Mitya", "Lohen", "Varka", "Nicole", "Skirk", "Nefer", "Zibai", "Flins")) {
+            val teams = findTeams(everyone, pack, Filters(locked = setOf(key)), 3).teams
+            teams.forEach { println("7.x   %.1f  %s  %.0f".format(it.score, names(it), it.chemistry)) }
+            assertTrue(teams.first().chemistry >= 80, key)
+        }
+    }
 }

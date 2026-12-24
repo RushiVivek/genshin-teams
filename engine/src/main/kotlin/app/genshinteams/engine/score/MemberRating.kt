@@ -3,12 +3,17 @@ package app.genshinteams.engine.score
 import app.genshinteams.engine.gear.artifactValue
 import app.genshinteams.engine.model.*
 import app.genshinteams.engine.pack.*
+import kotlin.math.roundToInt
 
 data class MemberRating(val rating: Int, val reasons: List<String>)
 
 /** What C1 to C6 are worth when nobody has written something better. */
 private val defaultChange = listOf(5, 10, 3, 5, 3, 14)
-private const val BASE_RATING = 60
+
+/** A four-star needs its constellations to keep up: C6 lands a little above a new five-star. */
+private const val FIVE_STAR_BASE = 70
+private const val FOUR_STAR_BASE = 50
+private const val FOUR_STAR_SHARE = 0.6
 private const val BELOW_RECOMMENDED = 20
 private const val WELL_BUILT = 40.0
 
@@ -18,10 +23,12 @@ fun rateMember(c: OwnedCharacter, pack: Pack): MemberRating {
     val names = pack.characters[c.key]?.constellations.orEmpty()
     val met = (1..c.constellation.coerceAtMost(6))
     val change = met.sumOf { written[it]?.change ?: defaultChange[it - 1] }
+    val fourStar = pack.characters[c.key]?.rarity == 4
+    val strength = if (fourStar) FOUR_STAR_BASE + (FOUR_STAR_SHARE * change).roundToInt() else FIVE_STAR_BASE + change
     val needed = pack.builds[c.key]?.minOfOrNull { it.recommendedConstellation } ?: 0
     val penalty = if (c.constellation < needed) BELOW_RECOMMENDED else 0
     val reasons = met.mapNotNull { n -> (written[n]?.reason ?: names.getOrNull(n - 1))?.let { "C$n: $it" } }
-    return MemberRating((BASE_RATING + change - penalty).coerceIn(0, 100), reasons)
+    return MemberRating((strength - penalty).coerceIn(0, 100), reasons)
 }
 
 /** 0 to 100: how well a weapon suits this build. */

@@ -68,6 +68,8 @@ data class Pack(
     val pairScores: Map<String, Map<String, Int>>,
     val rules: List<TeamRule>,
     val constellationEffects: Map<String, List<ConstellationEffect>>,
+    /** Teams a person wrote down as good. They count even when the pair scores or rules would hide them. */
+    val guideTeams: List<List<String>> = emptyList(),
 )
 
 fun Pack.pairScore(a: String, b: String): Int = pairScores[a]?.get(b) ?: pairScores[b]?.get(a) ?: 0
@@ -118,6 +120,10 @@ private fun check(pack: Pack): List<String> = buildList {
         }
     }
     for (rule in pack.rules) character(rule.character, "Rules")
+    for (team in pack.guideTeams) {
+        if (team.toSet().size != 4) add("Guide team $team needs four different characters")
+        team.forEach { character(it, "Guide teams") }
+    }
     for ((key, effects) in pack.constellationEffects) {
         character(key, "Constellations")
         for (effect in effects) {

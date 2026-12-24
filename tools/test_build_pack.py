@@ -66,6 +66,17 @@ class BuildPackTest(unittest.TestCase):
         self.assertEqual(pack["sets"]["NoblesseOblige"], {"name": "Noblesse Oblige", "slots": ["flower", "plume"], "twoPiece": "burst"})
         self.assertEqual(pack["pairScores"]["TravelerPyro"], {"Bennett": 8})
 
+    def test_guide_teams(self):
+        guide = {"teamsDisplayed": [[["Bennett", ""], ["TravelerPyro", "NoblesseOblige"], ["Novice", ""], ["Leaked", ""]], [["Bennett", ""], ["TravelerPyro", ""], ["Novice", ""], ["Bennett", ""]]]}
+        write(self.rater / "templates/guides/Bennett.md", json.dumps(guide) + "\n### BEGIN GUIDE ###\n## Text {")
+        write(self.rater / "templates/guides/README.md", "no teams here")
+        pack, report = self.pack()
+        self.assertEqual(pack["guideTeams"], [])
+        self.assertTrue(any("Leaked" in line for line in report))
+        guide["teamsDisplayed"][0][3][0] = "TravelerPyro"
+        write(self.rater / "templates/guides/Bennett.md", json.dumps(guide))
+        self.assertEqual(self.pack()[0]["guideTeams"], [])
+
     def test_weapon_stat_at_level_90_is_a_percentage(self):
         pack, _ = self.pack()
         self.assertEqual(pack["weapons"]["ChainBreaker"]["secondary"], {"key": "enerRech_", "value": 45.0})

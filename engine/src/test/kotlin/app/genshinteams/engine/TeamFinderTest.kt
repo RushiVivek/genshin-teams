@@ -29,6 +29,20 @@ class TeamFinderTest {
         assertTrue(withHuTao(0).reasons.none { "C6" in it })
     }
 
+    @Test fun `a guide's team is offered even when pairs or rules say no, and only once`() {
+        val keys = listOf("Bennett", "Xiangling", "Xingqiu", "RaidenShogun")
+        val strict = miniPack.copy(
+            pairScores = miniPack.pairScores + ("Bennett" to miniPack.pairScores["Bennett"].orEmpty() + ("RaidenShogun" to 0)) + ("RaidenShogun" to miniPack.pairScores["RaidenShogun"].orEmpty() + ("Bennett" to 0)),
+        )
+        val mine = account(keys.map { char(it, 6) })
+        assertTrue(findTeams(mine, strict).teams.isEmpty())
+        val team = findTeams(mine, strict.copy(guideTeams = listOf(keys))).teams.single()
+        assertTrue(team.chemistry >= 80)
+        assertEquals("This team is in Genshin Rater's guides", team.reasons[1])
+        assertEquals(1, findTeams(mine, miniPack.copy(guideTeams = listOf(keys))).teams.size)
+        assertTrue(findTeams(mine, strict.copy(guideTeams = listOf(keys)), Filters(excluded = setOf("Bennett"))).teams.isEmpty())
+    }
+
     @Test fun `the most important constellation comes first`() {
         val team = findTeams(account(listOf(char("Bennett", 1), char("Xiangling", 4), char("Xingqiu"), char("RaidenShogun"))), miniPack).teams.single()
         assertEquals(listOf("Xiangling C4: Pyronado lasts 40% longer", "Bennett C1: His attack buff no longer needs low HP"), team.reasons.drop(1))

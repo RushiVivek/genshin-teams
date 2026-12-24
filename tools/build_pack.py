@@ -134,6 +134,19 @@ def build(go, rater, knowledge, version):
             if scores:
                 pair_scores[row[0]] = scores
 
+    guide_teams = []
+    for file in sorted((rater / "templates/guides").glob("*.md")):
+        header = file.read_text(encoding="utf-8").split("### BEGIN GUIDE ###")[0]
+        if not header.lstrip().startswith("{"):
+            continue
+        for team in json.loads(header).get("teamsDisplayed", []):
+            keys = sorted({member[0] for member in team})
+            unknown_keys = [key for key in keys if key not in characters or key not in builds]
+            if unknown_keys or len(keys) != 4:
+                report.append(f"{file.stem} guide: dropped team {', '.join(m[0] for m in team)}")
+            elif keys not in guide_teams:
+                guide_teams.append(keys)
+
     rules = load(knowledge / "team_rules.json")
     effects = load(knowledge / "constellations.json")
     for key in [r["character"] for r in rules] + list(effects) + [p for e in effects.values() for x in e for p in x.get("pairs", {})]:
@@ -141,7 +154,7 @@ def build(go, rater, knowledge, version):
 
     return {
         "schema": SCHEMA, "version": version, "characters": characters, "weapons": weapons, "sets": sets,
-        "builds": builds, "pairScores": pair_scores, "rules": rules, "constellationEffects": effects,
+        "builds": builds, "pairScores": pair_scores, "rules": rules, "constellationEffects": effects, "guideTeams": guide_teams,
     }, report
 
 
