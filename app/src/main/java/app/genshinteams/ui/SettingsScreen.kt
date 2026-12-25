@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -12,12 +13,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.genshinteams.AppState
 import app.genshinteams.AppViewModel
 import app.genshinteams.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private const val RELEASES = "https://github.com/RushiVivek/genshin-teams/releases/latest"
 
 private class Credit(val title: String, val detail: String, val file: String)
 
@@ -34,6 +38,12 @@ fun SettingsScreen(app: AppViewModel, state: AppState, actions: Actions) =
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
         LabelledLine("App", BuildConfig.VERSION_NAME)
         LabelledLine("Game data", app.pack.version)
+        val links = LocalUriHandler.current
+        if (state.data.newApp != null || state.data.tooOld) {
+            Quiet("Download the new version and open it to update. Your account and login stay.")
+            Button({ links.openUri(RELEASES) }) { Text(state.data.newApp?.let { "Get version $it" } ?: "Get the new version") }
+        }
+        OutlinedButton(app::checkForData, enabled = !state.data.checking) { Text(if (state.data.checking) "Checking" else "Check for new game data") }
         ScreenTitle("HoYoLAB", Modifier.padding(top = 12.dp))
         val account = state.hoyolab.account
         if (account == null) {
@@ -47,7 +57,7 @@ fun SettingsScreen(app: AppViewModel, state: AppState, actions: Actions) =
             Quiet("Logging out erases your login from this phone. Your characters and gear stay.")
         }
         ScreenTitle("Your data", Modifier.padding(top = 12.dp))
-        Text("Your account stays on this phone. The app itself only contacts HoYoverse's servers, when you log in or sync. HoYoLAB's own pages may load other services. Your login is stored encrypted, sent only to HoYoverse and never backed up. If you use Android's own backup, it may include your characters and gear.", style = MaterialTheme.typography.bodyMedium)
+        Text("Your account stays on this phone. The app itself contacts HoYoverse's servers when you log in or sync, and GitHub for new game data when you open it. Nothing about you or your account is sent to GitHub. HoYoLAB's own pages may load other services. Your login is stored encrypted, sent only to HoYoverse and never backed up. If you use Android's own backup, it may include your characters and gear.", style = MaterialTheme.typography.bodyMedium)
         ScreenTitle("Built with", Modifier.padding(top = 12.dp))
         credits.forEach { credit ->
             Column(Modifier.fillMaxWidth().clickable { actions.open("license:${credit.file}") }.padding(vertical = 6.dp)) {

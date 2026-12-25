@@ -167,7 +167,7 @@ class HoyolabClientTest {
     private val client = HoyolabClient({ request ->
         sent += request
         replies.entries.firstOrNull { it.key in request.url }?.value ?: throw IOException("offline")
-    }, miniPack, now = { 1_700_000_000 })
+    }, now = { 1_700_000_000 })
     private fun ok(data: String) = """{"retcode":0,"message":"OK","data":$data}"""
     private fun bad(code: Int) = """{"retcode":$code,"message":"no","data":null}"""
     private fun failure(block: () -> Unit) = assertFailsWith<HoyolabException> { block() }.problem
@@ -191,7 +191,7 @@ class HoyolabClientTest {
     @Test fun `characters are requested in English and signed`() {
         replies["character/list"] = ok(TWO_IDS)
         replies["character/detail"] = ok(detail(person(10000032, "Bennett", "Pyro", 90, 6, "Aquila Favonia")))
-        val synced = client.characters(cookie, "800000001", "os_asia")
+        val synced = client.characters(cookie, "800000001", "os_asia", miniPack)
         assertEquals("Bennett", synced.characters.single().key)
         val (list, detail) = sent
         assertEquals("""{"role_id":"800000001","server":"os_asia"}""", list.body)
@@ -209,14 +209,14 @@ class HoyolabClientTest {
             10102 to Problem.Private, -110 to Problem.TooOften, 10101 to Problem.TooOften, -1 to Problem.Other)
         for ((code, problem) in expected) {
             replies["character/list"] = bad(code)
-            assertEquals(problem, failure { client.characters(cookie, "1", "os_asia") }, "$code")
+            assertEquals(problem, failure { client.characters(cookie, "1", "os_asia", miniPack) }, "$code")
         }
         replies.clear()
-        assertEquals(Problem.Offline, failure { client.characters(cookie, "1", "os_asia") })
+        assertEquals(Problem.Offline, failure { client.characters(cookie, "1", "os_asia", miniPack) })
         replies["character/list"] = "<html>Down for maintenance</html>"
-        assertEquals(Problem.Other, failure { client.characters(cookie, "1", "os_asia") })
+        assertEquals(Problem.Other, failure { client.characters(cookie, "1", "os_asia", miniPack) })
         replies["character/list"] = ok("""{"list":[]}""")
-        assertEquals(Problem.Other, failure { client.characters(cookie, "1", "os_asia") })
+        assertEquals(Problem.Other, failure { client.characters(cookie, "1", "os_asia", miniPack) })
     }
 
     @Test fun `only the needed cookies are kept`() {

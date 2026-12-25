@@ -1,5 +1,8 @@
 package app.genshinteams
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.genshinteams.engine.gear.GearPlan
@@ -25,6 +28,8 @@ import app.genshinteams.engine.score.Filters
 import app.genshinteams.engine.score.Team
 import app.genshinteams.engine.score.TeamSearch
 import app.genshinteams.engine.score.findTeams
+import app.genshinteams.engine.update.Found
+import app.genshinteams.engine.update.isNewer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -53,6 +58,17 @@ data class HoyolabState(
     val unfinished: Boolean = false,
 )
 
+data class DataState(
+    val checking: Boolean = false,
+    /** A released version of the app that is newer than this one. */
+    val newApp: String? = null,
+    /** New game data only works in a newer app. */
+    val tooOld: Boolean = false,
+)
+
+/** Looks for game data newer than what is in use. Blocks, and throws IOException when it can't. */
+fun interface DataCheck { fun check(current: Pack): Found }
+
 data class AppState(
     val loading: Boolean = true,
     val account: Account = Account(),
@@ -69,14 +85,20 @@ data class AppState(
     val pendingSync: Account? = null,
     val message: String? = null,
     val hoyolab: HoyolabState = HoyolabState(),
+    val data: DataState = DataState(),
 )
 
 class AppViewModel(
-    private val store: AccountStore, val pack: Pack, private val worker: CoroutineDispatcher,
+    private val store: AccountStore, firstPack: Pack, private val worker: CoroutineDispatcher,
     private val hoyolab: HoyolabClient, private val sessions: SessionStore, private val network: CoroutineDispatcher,
+    private val updates: DataCheck,
     /** Makes the login page forget who logged in. */
     private val forgetLogin: () -> Unit = {},
 ) : ViewModel() {
+    /** Replaced while the app runs when newer game data arrives. Screens that read it are redrawn. */
+    var pack: Pack by mutableStateOf(firstPack)
+        private set
+
     private val mutable = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = mutable.asStateFlow()
 
@@ -99,7 +121,42 @@ class AppViewModel(
             val message = store.damagedCopy?.let { "Your saved account was damaged, so it couldn't be opened. Import it again to continue." }
             mutable.update { it.copy(loading = false, account = account, filters = filters, message = message) }
             suggest()
+            lookForData(byHand = false)
         }
+    }
+
+    fun checkForData() {
+        if (!state.value.data.checking) viewModelScope.launch { lookForData(byHand = true) }
+    }
+
+    /** Problems are only mentioned when the player asked, because the data in use still works. */
+    private suspend fun lookForData(byHand: Boolean) {
+        if (state.value.data.checking) return
+        mutable.update { it.copy(data = it.data.copy(checking = true)) }
+        try {
+            val now = pack
+            val found = withContext(network) { updates.check(now) }
+            mutable.update { it.copy(data = DataState(newApp = found.appVersion?.takeIf { v -> isNewer(v, BuildConfig.VERSION_NAME) }, tooOld = found.appTooOld)) }
+            when {
+                found.appTooOld -> say("New game data needs a newer version of this app. Update the app from Settings.")
+                found.pack != null -> use(found.pack!!)
+                byHand -> say("You have the newest game data.")
+            }
+        } catch (e: IOException) {
+            if (byHand) say("Couldn't check for new game data. Check your connection and try again.")
+        }
+        mutable.update { it.copy(data = it.data.copy(checking = false)) }
+    }
+
+    private fun use(newer: Pack) {
+        val added = (newer.characters.keys - pack.characters.keys).map { newer.characters.getValue(it).name }
+        pack = newer
+        suggest()
+        say(when (added.size) {
+            0 -> "Game data updated."
+            in 1..3 -> "New game data: ${added.joinToString(" and ")} added."
+            else -> "New game data: ${added.size} characters added."
+        })
     }
 
     fun importFile(json: String) {
@@ -191,7 +248,7 @@ class AppViewModel(
     }
 
     private suspend fun fetch(from: Session) {
-        val synced = withContext(network) { hoyolab.characters(from.cookie, from.account.uid, from.account.server) }
+        val synced = withContext(network) { hoyolab.characters(from.cookie, from.account.uid, from.account.server, pack) }
         val known = state.value.account
         if (known.syncedUid != null && known.syncedUid != from.account.uid && known.characters.isNotEmpty()) {
             mutable.update { it.copy(pendingSync = mergeSync(Account(), synced, from.account.uid)) }
@@ -318,6 +375,7 @@ class AppViewModel(
     /** Teams come first; Abyss and upgrades take longer and follow. A newer edit cancels an older search. */
     private fun suggest() {
         suggesting?.cancel()
+        val pack = pack
         val account = state.value.account
         val filters = state.value.filters
         mutable.update { it.copy(working = true) }

@@ -57,7 +57,7 @@ fun loginCookie(header: String?): String? {
 }
 
 /** Requests follow genshin.py. All calls block. */
-class HoyolabClient(private val http: Http, private val pack: Pack, private val now: () -> Long = { System.currentTimeMillis() / 1000 }) {
+class HoyolabClient(private val http: Http, private val now: () -> Long = { System.currentTimeMillis() / 1000 }) {
     private val random = SecureRandom()
 
     /** HoYoLAB has several lists, and which one accepts a login varies. The card comes last because it shows one account per game. */
@@ -78,7 +78,7 @@ class HoyolabClient(private val http: Http, private val pack: Pack, private val 
         error("The last list returns or throws")
     }
 
-    fun characters(cookie: String, uid: String, server: String): SyncedAccount {
+    fun characters(cookie: String, uid: String, server: String, pack: Pack): SyncedAccount {
         val who = mapOf("role_id" to JsonPrimitive(uid), "server" to JsonPrimitive(server))
         val ids = read(call(RECORD + "list", cookie, JsonObject(who)), Id.serializer()).map { JsonPrimitive(it.id) }
         if (ids.isEmpty()) throw HoyolabException(Problem.Other, "HoYoLAB didn't list any characters.")

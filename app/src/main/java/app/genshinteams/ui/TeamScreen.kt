@@ -38,7 +38,7 @@ fun TeamScreen(app: AppViewModel, state: AppState, team: Team?, planned: GearPla
         if (!state.working) Quiet("This team is no longer in your results. Go back to see the new ones.", Modifier.padding(16.dp))
         return
     }
-    val gear by produceState(planned, team, planned, state.account) { value = planned ?: app.gearFor(team, state.account) }
+    val gear by produceState(planned, team, planned, state.account, app.pack) { value = planned ?: app.gearFor(team, state.account) }
     var all by rememberSaveable { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item { PartyStrip(team.members, app.pack) }

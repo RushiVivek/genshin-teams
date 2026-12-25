@@ -61,6 +61,8 @@ data class TeamRule(
 @Serializable
 data class Pack(
     val schema: Int, val version: String,
+    /** When it was made, in Unix seconds. 0 for packs from before updates existed. */
+    val built: Long = 0,
     val characters: Map<String, CharacterInfo>,
     val weapons: Map<String, WeaponInfo>,
     val sets: Map<String, SetInfo>,

@@ -8,8 +8,8 @@ An Android app that suggests teams, weapons and artifacts from what you own in G
 
 Scores are guidance based on known team chemistry, constellations and how built your characters are. They are not damage simulations.
 
-Your account stays on your phone. The app itself only contacts HoYoverse's servers, when you log in or sync, and has no
-ads or tracking. HoYoLAB's own pages may load other services.
+Your account stays on your phone. The app itself contacts HoYoverse's servers when you log in or sync,
+and GitHub for new game data when you open it. It has no ads or tracking. HoYoLAB's own pages may load other services.
 You log in on HoYoLAB's own page. The login is stored encrypted, left out of backups and erased when you log out. HoYoLAB
 sync is unofficial and works for the America, Europe, Asia and TW, HK, MO servers.
 
@@ -29,20 +29,25 @@ Needs JDK 21 and the Android SDK.
 ./gradlew :engine:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-## Update the game data
+## Game data
+
+New characters, weapons, sets, builds and pictures reach the app by themselves. Every day, [a job](.github/workflows/data.yml) builds them
+from Genshin Optimizer and Genshin Rater, checks them and publishes them to the [`data`](../../tree/data) branch. The app looks there when
+it opens. If a check fails, nothing is published and GitHub emails the owner of this repository.
+
+If something was removed on purpose, start the job by hand under Actions and allow removals.
+
+Constellation effects are written by hand in `knowledge/constellations.json`. Characters without any there still work, with a default.
+
+To also update the data that comes with the app, which is only needed for a first start without internet:
 
 ```
 python3 tools/build_pack.py --go <genshin-optimizer checkout> --rater <genshinRater checkout> \
-  --knowledge knowledge --out app/src/main/assets/pack.json --version <game version>
-```
-
-It lists everything it left out. Constellation effects are written by hand in `knowledge/constellations.json`.
-
-Then make the pictures for anything new (needs `pip install pillow`):
-
-```
+  --knowledge knowledge --out app/src/main/assets/pack.json --version <date>
 python3 tools/build_art.py --go <genshin-optimizer checkout> --pack app/src/main/assets/pack.json --out app/src/main/assets/art
 ```
+
+The second one needs `pip install pillow`.
 
 ## Release
 

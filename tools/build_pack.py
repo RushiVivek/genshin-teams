@@ -6,6 +6,7 @@
 import argparse
 import csv
 import json
+import time
 from pathlib import Path
 
 SCHEMA = 1
@@ -35,7 +36,7 @@ def substat_weights(wanted):
     return weights
 
 
-def build(go, rater, knowledge, version):
+def build(go, rater, knowledge, version, built):
     """Returns the pack and a list of things a person should know about."""
     go, rater, knowledge = Path(go), Path(rater), Path(knowledge)
     report = []
@@ -153,7 +154,7 @@ def build(go, rater, knowledge, version):
         look_up(characters, key, "Game data")
 
     return {
-        "schema": SCHEMA, "version": version, "characters": characters, "weapons": weapons, "sets": sets,
+        "schema": SCHEMA, "version": version, "built": built, "characters": characters, "weapons": weapons, "sets": sets,
         "builds": builds, "pairScores": pair_scores, "rules": rules, "constellationEffects": effects, "guideTeams": guide_teams,
     }, report
 
@@ -163,7 +164,7 @@ def main():
     for name in ("go", "rater", "knowledge", "out", "version"):
         parser.add_argument(f"--{name}", required=True)
     args = parser.parse_args()
-    pack, report = build(args.go, args.rater, args.knowledge, args.version)
+    pack, report = build(args.go, args.rater, args.knowledge, args.version, int(time.time()))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

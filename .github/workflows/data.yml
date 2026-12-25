@@ -1,0 +1,106 @@
+name: Game data
+
+# Builds the app's data from Genshin Optimizer and Genshin Rater, and publishes it to the data branch when it changed.
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+    inputs:
+      allow_removals:
+        description: Publish even if characters, weapons, sets or team data are gone
+        type: boolean
+        default: false
+  push:
+    branches: [main, part-3-data-updates]
+    paths: [".github/workflows/data.yml", "tools/**", "knowledge/**"]
+
+concurrency: game-data
+
+permissions:
+  contents: read
+
+jobs:
+  # Handles other projects' files, so it can't write to this repository.
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --user --break-system-packages pillow==13.0.0
+      - run: python3 -m unittest discover tools
+      - name: Get the sources and the data in use
+        run: |
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/frzyc/genshin-optimizer.git go
+          git -C go sparse-checkout set libs/gi/stats/src libs/gi/dm-localization/assets/locales/en libs/gi/assets/src/gen
+          git clone -q --depth 1 https://gitlab.com/nate12345678/genshinRater.git rater
+          mkdir data
+          if git ls-remote --exit-code --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data; then
+            rm -r data
+            git clone -q --depth 1 --branch data "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data
+          fi
+      - name: Build
+        run: |
+          {
+            python3 tools/build_pack.py --go "$RUNNER_TEMP/go" --rater "$RUNNER_TEMP/rater" --knowledge knowledge --out "$RUNNER_TEMP/new/pack.json" --version "$(date -u +%F)"
+            python3 tools/build_art.py --go "$RUNNER_TEMP/go" --pack "$RUNNER_TEMP/new/pack.json" --out "$RUNNER_TEMP/new/art"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare with the data in use
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          app="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          test ! -f "$RUNNER_TEMP/data/pack.json" || cp "$RUNNER_TEMP/data/pack.json" "$RUNNER_TEMP/old-pack.json"
+          result="$(python3 tools/publish_pack.py --pack "$RUNNER_TEMP/new/pack.json" --art "$RUNNER_TEMP/new/art" --data "$RUNNER_TEMP/data" --app "$app")"
+          echo "$result"
+          if [ "$result" = changed ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v6
+        if: steps.compare.outputs.changed
+        with: { distribution: temurin, java-version: 21 }
+      - name: Check that the app can use it
+        if: steps.compare.outputs.changed
+        env:
+          ALLOW_REMOVALS: ${{ inputs.allow_removals }}
+        run: |
+          export NEW_PACK="$RUNNER_TEMP/data/pack.json"
+          if [ -f "$RUNNER_TEMP/old-pack.json" ]; then export OLD_PACK="$RUNNER_TEMP/old-pack.json"; fi
+          ./gradlew :engine:test --tests '*NewPackTest'
+      - uses: actions/upload-artifact@v7
+        if: steps.compare.outputs.changed
+        with:
+          name: data
+          path: |
+            ${{ runner.temp }}/data/*.json
+            ${{ runner.temp }}/data/art
+          retention-days: 7
+          if-no-files-found: error
+
+  # Only copies the checked files.
+  publish:
+    needs: build
+    if: needs.build.outputs.changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: data, path: "${{ runner.temp }}/new" }
+      - name: Publish
+        run: |
+          data="$RUNNER_TEMP/data"
+          if git fetch -q --depth 1 origin data; then git worktree add -q --detach "$data" FETCH_HEAD; else git worktree add -q --orphan -b data "$data"; fi
+          find "$data" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -r {} +
+          cp -r "$RUNNER_TEMP/new/." "$data/"
+          mkdir -p "$data/licenses"
+          cp tools/data-branch/README.md "$data/"
+          cp licenses/genshin-rater-*.txt licenses/genshin-optimizer-*.txt "$data/licenses/"
+          cd "$data"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Game data $(python3 -c 'import json; print(json.load(open("pack.json"))["version"])')"
+          git push origin HEAD:refs/heads/data

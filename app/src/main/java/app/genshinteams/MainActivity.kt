@@ -15,10 +15,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.genshinteams.engine.hoyolab.HoyolabClient
 import app.genshinteams.engine.hoyolab.WebHttp
 import app.genshinteams.engine.pack.Pack
-import app.genshinteams.engine.pack.PackResult
-import app.genshinteams.engine.pack.loadPack
+import app.genshinteams.engine.update.DataUpdater
+import app.genshinteams.engine.update.WebDownload
 import app.genshinteams.ui.AppUi
 import app.genshinteams.ui.TeamsTheme
+import app.genshinteams.ui.downloadedData
 import app.genshinteams.ui.forgetLeftoverWebLogin
 import app.genshinteams.ui.forgetWebLogin
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TeamsTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    val pack by produceState<Pack?>(null) { value = withContext(Dispatchers.IO) { shippedPack() } }
+                    val pack by produceState<Pack?>(null) { value = withContext(Dispatchers.IO) { updater.current() } }
                     pack?.let { AppUi(viewModel { newApp(it) }) }
                 }
             }
@@ -45,18 +46,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
     }
 
+    private val updater by lazy {
+        DataUpdater(
+            downloadedData(applicationContext), { assets.open("pack.json").use { it.readBytes().decodeToString() } },
+            listOf("character", "card", "item").flatMapTo(HashSet()) { folder -> assets.list("art/$folder").orEmpty().map { "$folder/${it.removeSuffix(".webp")}" } },
+            WebDownload,
+        )
+    }
+
     private fun newApp(pack: Pack) = AppViewModel(
         AccountStore(filesDir), pack, Dispatchers.Default,
-        HoyolabClient(WebHttp(USER_AGENT), pack), SessionStore(noBackupFilesDir, KeystoreVault), Dispatchers.IO, { forgetWebLogin(applicationContext) },
+        HoyolabClient(WebHttp(USER_AGENT)), SessionStore(noBackupFilesDir, KeystoreVault), Dispatchers.IO, updater::check, { forgetWebLogin(applicationContext) },
     )
 
     private companion object { const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36" }
-
-    private fun shippedPack(): Pack {
-        val text = assets.open("pack.json").use { it.readBytes().decodeToString() }
-        return when (val result = loadPack(text)) {
-            is PackResult.Ok -> result.pack
-            is PackResult.Bad -> error("The pack in this build is broken: ${result.problems.take(3)}") // RealPackTest guards this
-        }
-    }
 }

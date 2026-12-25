@@ -4,6 +4,7 @@ import app.genshinteams.engine.good.*
 import app.genshinteams.engine.hoyolab.*
 import app.genshinteams.engine.model.*
 import app.genshinteams.engine.score.Filters
+import app.genshinteams.engine.update.Found
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import org.junit.*
@@ -21,7 +22,8 @@ class AppViewModelTest {
 
     private val site = FakeHoyolab()
     private fun newApp(on: CoroutineDispatcher = dispatcher) =
-        AppViewModel(AccountStore(folder.root), realPack, on, HoyolabClient(site, realPack), SessionStore(folder.root, PlainVault), on)
+        AppViewModel(AccountStore(folder.root), realPack, on, HoyolabClient(site), SessionStore(folder.root, PlainVault), on, data)
+    private val data = FakeData()
     private fun start() = newApp().also { settle() }
     private fun settle() = scheduler.advanceUntilIdle()
     private val AppViewModel.now get() = state.value
@@ -274,5 +276,49 @@ class AppViewModelTest {
         assertEquals("Tester", app.now.hoyolab.account?.nickname)
         assertFalse(app.now.hoyolab.unfinished)
         assertEquals(2, app.now.account.characters.size)
+    }
+
+    @Test fun `newer game data is used right away`() {
+        AccountStore(folder.root).save(Account(listOf(owned("Danica"), owned("Bennett"))))
+        data.found = Found(newerPack, "0.0.1", false)
+        val app = start()
+        assertEquals("new", app.pack.version)
+        assertEquals("New game data: Danica added.", app.now.message)
+        assertEquals(DataState(), app.now.data)
+        assertFalse(app.now.working)
+        assertEquals(emptyList<String>(), app.now.search!!.noTeamData)
+        assertEquals(realPack.version, data.asked.single())
+    }
+
+    @Test fun `opening the app offline says nothing, asking by hand does`() {
+        data.found = null
+        val app = start()
+        assertNull(app.now.message)
+        app.checkForData(); settle()
+        assertEquals("Couldn't check for new game data. Check your connection and try again.", app.now.message)
+        assertFalse(app.now.data.checking)
+        data.found = Found(null, null, false)
+        app.checkForData(); settle()
+        assertEquals("You have the newest game data.", app.now.message)
+    }
+
+    @Test fun `a newer app is offered`() {
+        data.found = Found(null, "99.0.0", false)
+        assertEquals(DataState(newApp = "99.0.0"), start().now.data)
+        data.found = Found(null, null, true)
+        val app = start()
+        assertTrue(app.now.data.tooOld)
+        assertTrue(app.now.message!!, "Update the app" in app.now.message!!)
+    }
+
+    @Test fun `new game data does not disturb a running sync`() {
+        val app = start()
+        app.loggedIn(LOGIN); settle()
+        data.found = Found(newerPack, null, false)
+        site.during = { site.during = {}; app.checkForData() }
+        app.sync(); settle()
+        assertEquals("new", app.pack.version)
+        assertEquals(2, app.now.account.characters.size)
+        assertFalse(app.now.hoyolab.syncing)
     }
 }

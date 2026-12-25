@@ -1,6 +1,6 @@
 package app.genshinteams.ui
 
-import android.content.res.AssetManager
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -20,25 +20,35 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import app.genshinteams.engine.model.Slot
 import app.genshinteams.engine.pack.Pack
+import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
 
-/** The pictures shipped with the app. They are small enough to read while drawing. */
+/** Where game data newer than the app is kept. It can be downloaded again, so it stays out of backups. */
+fun downloadedData(context: Context) = File(context.noBackupFilesDir, "data")
+
+/** The pictures shipped with the app, and downloaded ones for what came later. They are small enough to read while drawing. */
 private object Art {
     private val kept = object : LruCache<String, ImageBitmap>(32 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 / 1024
     }
 
-    fun load(assets: AssetManager, path: String): ImageBitmap? = kept[path] ?: try {
-        assets.open("art/$path.webp").use(BitmapFactory::decodeStream)?.asImageBitmap()?.also { kept.put(path, it) }
+    fun load(context: Context, path: String): ImageBitmap? = kept[path] ?: try {
+        open(context, path)?.use(BitmapFactory::decodeStream)?.asImageBitmap()?.also { kept.put(path, it) }
+    } catch (e: IOException) { null }
+
+    private fun open(context: Context, path: String): InputStream? = try {
+        context.assets.open("art/$path.webp")
     } catch (e: FileNotFoundException) {
-        null // newer than the art we ship
+        File(downloadedData(context), "art/$path.webp").takeIf { it.exists() }?.inputStream()
     }
 }
 
 @Composable
 private fun art(path: String): ImageBitmap? {
-    val assets = LocalContext.current.assets
-    return remember(path) { Art.load(assets, path) }
+    val context = LocalContext.current
+    return remember(path) { Art.load(context, path) }
 }
 
 /** A character on their element's colour. Names are always written next to it, so it has no description. */

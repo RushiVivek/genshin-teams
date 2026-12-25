@@ -53,11 +53,11 @@ class BuildPackTest(unittest.TestCase):
         write(self.rater / "config.json", {"version": "x", "characters": {k: {"default": build} for k in ("Bennett", "TravelerPyro", "Leaked")}})
 
     def pack(self):
-        return build_pack.build(self.go, self.rater, self.knowledge, "v")
+        return build_pack.build(self.go, self.rater, self.knowledge, "v", 100)
 
     def test_shape(self):
         pack, _ = self.pack()
-        self.assertEqual((pack["schema"], pack["version"]), (1, "v"))
+        self.assertEqual((pack["schema"], pack["version"], pack["built"]), (1, "v", 100))
         bennett = pack["characters"]["Bennett"]
         self.assertEqual(bennett["element"], "pyro")
         self.assertEqual(bennett["constellations"][0], "Bennett 1")

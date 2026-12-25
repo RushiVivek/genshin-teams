@@ -14,6 +14,7 @@ import app.genshinteams.engine.model.OwnedArtifact
 import app.genshinteams.engine.model.OwnedWeapon
 import app.genshinteams.engine.model.Slot
 import app.genshinteams.ui.AppUi
+import app.genshinteams.engine.update.Found
 import app.genshinteams.engine.plan.Upgrade
 import app.genshinteams.ui.TeamsTheme
 import app.genshinteams.ui.teamId
@@ -37,10 +38,11 @@ class ScreenTest {
 
     private lateinit var app: AppViewModel
     private val site = FakeHoyolab()
+    private val data = FakeData()
 
     private fun open(withAccount: Boolean, account: Account = sampleAccount, dark: Boolean = false, fontScale: Float = 1f) {
         if (withAccount) AccountStore(folder.root).save(account)
-        app = AppViewModel(AccountStore(folder.root), realPack, Dispatchers.Default, HoyolabClient(site, realPack), SessionStore(folder.root, PlainVault), Dispatchers.Default)
+        app = AppViewModel(AccountStore(folder.root), realPack, Dispatchers.Default, HoyolabClient(site), SessionStore(folder.root, PlainVault), Dispatchers.Default, data)
         ui.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -270,5 +272,18 @@ class ScreenTest {
         ui.onNodeWithContentDescription("Back").performClick()
         ui.waitForIdle()
         Assert.assertFalse("ltoken" in cookies.getCookie("https://www.hoyolab.com/").orEmpty())
+    }
+
+    @Test fun `game data can be checked in Settings`() {
+        data.found = Found(null, "99.0.0", false)
+        open(withAccount = false)
+        waitFor { app.state.value.data.newApp != null }
+        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithText("Get version 99.0.0").assertIsDisplayed()
+        data.found = Found(newerPack, null, false)
+        ui.onNodeWithText("Check for new game data").performClick()
+        waitFor { app.pack.version == "new" }
+        ui.onNodeWithText("new").assertIsDisplayed()
+        picture("settings-data")
     }
 }
