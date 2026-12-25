@@ -131,6 +131,11 @@ class BuildPackTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Benet"):
             self.pack()
 
+    def test_unknown_names_in_the_pair_table_are_reported(self):
+        write(self.rater / "internal/data/compatibility.csv", ",Bennett,Benny\nBennett,0,\nBenny,9,0\n")
+        _, report = self.pack()
+        self.assertIn("Pair scores: unknown Benny", report)
+
 
 if __name__ == "__main__":
     unittest.main()

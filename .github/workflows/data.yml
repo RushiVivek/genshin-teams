@@ -19,6 +19,11 @@ concurrency: game-data
 permissions:
   contents: read
 
+# Without this, a failing command before a pipe would go unnoticed.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Handles other projects' files, so it can't write to this repository.
   build:
@@ -37,7 +42,8 @@ jobs:
           git -C go sparse-checkout set libs/gi/stats/src libs/gi/dm-localization/assets/locales/en libs/gi/assets/src/gen
           git clone -q --depth 1 https://gitlab.com/nate12345678/genshinRater.git rater
           mkdir data
-          if git ls-remote --exit-code --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data; then
+          existing="$(git ls-remote --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data)" # stops here when GitHub can't be reached
+          if [ -n "$existing" ]; then
             rm -r data
             git clone -q --depth 1 --branch data "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" data
           fi
@@ -51,10 +57,11 @@ jobs:
         id: compare
         env:
           GH_TOKEN: ${{ github.token }}
+          REMOVALS: ${{ inputs.allow_removals && '--allow-removals' || '' }}
         run: |
           app="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
           test ! -f "$RUNNER_TEMP/data/pack.json" || cp "$RUNNER_TEMP/data/pack.json" "$RUNNER_TEMP/old-pack.json"
-          result="$(python3 tools/publish_pack.py --pack "$RUNNER_TEMP/new/pack.json" --art "$RUNNER_TEMP/new/art" --data "$RUNNER_TEMP/data" --app "$app")"
+          result="$(python3 tools/publish_pack.py --pack "$RUNNER_TEMP/new/pack.json" --art "$RUNNER_TEMP/new/art" --data "$RUNNER_TEMP/data" --app "$app" $REMOVALS)"
           echo "$result"
           if [ "$result" = changed ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-java@v6
@@ -102,5 +109,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Game data $(python3 -c 'import json; print(json.load(open("pack.json"))["version"])')"
+          git commit -q -m "Game data $(python3 -I -c 'import json; print(json.load(open("pack.json"))["version"])')"
           git push origin HEAD:refs/heads/data

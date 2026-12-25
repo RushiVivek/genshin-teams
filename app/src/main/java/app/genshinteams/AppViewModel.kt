@@ -20,6 +20,7 @@ import app.genshinteams.engine.model.Account
 import app.genshinteams.engine.model.OwnedCharacter
 import app.genshinteams.engine.model.OwnedWeapon
 import app.genshinteams.engine.pack.Pack
+import app.genshinteams.engine.pack.hasTeamData
 import app.genshinteams.engine.plan.AbyssPlan
 import app.genshinteams.engine.plan.Upgrade
 import app.genshinteams.engine.plan.planAbyss
@@ -121,6 +122,10 @@ class AppViewModel(
             val message = store.damagedCopy?.let { "Your saved account was damaged, so it couldn't be opened. Import it again to continue." }
             mutable.update { it.copy(loading = false, account = account, filters = filters, message = message) }
             suggest()
+        }
+        // On its own, so a slow connection doesn't hold up syncing or importing.
+        viewModelScope.launch {
+            loading.join()
             lookForData(byHand = false)
         }
     }
@@ -139,20 +144,23 @@ class AppViewModel(
             mutable.update { it.copy(data = DataState(newApp = found.appVersion?.takeIf { v -> isNewer(v, BuildConfig.VERSION_NAME) }, tooOld = found.appTooOld)) }
             when {
                 found.appTooOld -> say("New game data needs a newer version of this app. Update the app from Settings.")
-                found.pack != null -> use(found.pack!!)
+                found.pack != null -> use(found.pack!!, byHand)
                 byHand -> say("You have the newest game data.")
             }
         } catch (e: IOException) {
-            if (byHand) say("Couldn't check for new game data. Check your connection and try again.")
+            if (byHand) say("Couldn't get new game data. Check your connection, or try again later.")
         }
         mutable.update { it.copy(data = it.data.copy(checking = false)) }
     }
 
-    private fun use(newer: Pack) {
+    private fun use(newer: Pack, byHand: Boolean) {
         val added = (newer.characters.keys - pack.characters.keys).map { newer.characters.getValue(it).name }
+        // Suggestions with someone the new data lacks can't be shown. Others stay until the new ones are ready.
+        if (pack.characters.keys.any { pack.hasTeamData(it) && !newer.hasTeamData(it) }) mutable.update { it.copy(search = null, abyss = null, upgrades = null) }
         pack = newer
         suggest()
-        say(when (added.size) {
+        // On opening, a message such as "your saved account was damaged" matters more.
+        if (byHand || state.value.message == null) say(when (added.size) {
             0 -> "Game data updated."
             in 1..3 -> "New game data: ${added.joinToString(" and ")} added."
             else -> "New game data: ${added.size} characters added."
@@ -343,7 +351,10 @@ class AppViewModel(
     fun say(message: String) = mutable.update { it.copy(message = message) }
     fun messageShown() = mutable.update { it.copy(message = null) }
 
-    suspend fun gearFor(team: Team, account: Account): GearPlan = withContext(worker) { planGear(team, account, pack) }
+    suspend fun gearFor(team: Team, account: Account): GearPlan {
+        val pack = pack
+        return withContext(worker) { planGear(team, account, pack) }
+    }
 
     private fun edit(change: (Account) -> Account) {
         if (!state.value.loading) keep(change(state.value.account))

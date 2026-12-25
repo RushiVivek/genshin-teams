@@ -33,18 +33,19 @@ fun PartyStrip(members: List<TeamMember>, pack: Pack, modifier: Modifier = Modif
         members.chunked(perRow).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(2.dp)) {
                 row.forEach { member ->
-                    val info = pack.characters.getValue(member.key)
+                    val info = pack.characters[member.key]
+                    val name = pack.characterName(member.key)
                     val note = if (member.key == missing) "Not owned" else "C${member.constellation}"
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().background(elementColor(info.element))
-                            .clearAndSetSemantics { contentDescription = "${info.name}, ${info.element}, $note" },
+                        Modifier.weight(1f).fillMaxHeight().background(elementColor(info?.element.orEmpty()))
+                            .clearAndSetSemantics { contentDescription = listOfNotNull(name, info?.element, note).joinToString() },
                     ) {
                         Box(Modifier.fillMaxWidth().aspectRatio(if (perRow == 2) 1.6f else 1f)) {
                             Portrait(member.key, pack, Modifier.fillMaxSize())
                             Pill(note, Modifier.align(Alignment.TopEnd).padding(5.dp))
                         }
                         Text(
-                            info.name, Modifier.fillMaxWidth().weight(1f).background(Color.Black.copy(alpha = 0.22f)).padding(4.dp, 6.dp)
+                            name, Modifier.fillMaxWidth().weight(1f).background(Color.Black.copy(alpha = 0.22f)).padding(4.dp, 6.dp)
                                 .wrapContentHeight(), color = Color.White, textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelMedium.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.Auto),
                         )

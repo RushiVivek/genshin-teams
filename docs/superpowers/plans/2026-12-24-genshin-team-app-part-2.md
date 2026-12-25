@@ -53,4 +53,4 @@ From genshin.py (MIT), checked against a real reply in another open-source proje
 - [x] **3. Client** (`HoyolabClient.kt`, `HoyolabClientTest`): signing, requests, fallback, error kinds.
 - [x] **4. Session and state** (`SessionStore.kt`, `AppViewModel`): login, choose, sync, logout, expiry.
 - [x] **5. Screens**: login window, start screen, Account tab, Settings, privacy text, credits.
-- [ ] **6. Review, fixes, test build for the user's phone.**
+- [x] **6. Review, fixes, test build for the user's phone.**

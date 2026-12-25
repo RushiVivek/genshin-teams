@@ -295,7 +295,7 @@ class AppViewModelTest {
         val app = start()
         assertNull(app.now.message)
         app.checkForData(); settle()
-        assertEquals("Couldn't check for new game data. Check your connection and try again.", app.now.message)
+        assertEquals("Couldn't get new game data. Check your connection, or try again later.", app.now.message)
         assertFalse(app.now.data.checking)
         data.found = Found(null, null, false)
         app.checkForData(); settle()
@@ -320,5 +320,53 @@ class AppViewModelTest {
         assertEquals("new", app.pack.version)
         assertEquals(2, app.now.account.characters.size)
         assertFalse(app.now.hoyolab.syncing)
+    }
+
+    @Test fun `a slow data check does not hold up syncing or importing`() {
+        // The first job sent to the network is the check on opening. It never finishes.
+        var held: Runnable? = null
+        val network = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                if (held == null) held = block else dispatcher.dispatch(context, block)
+            }
+        }
+        val app = AppViewModel(AccountStore(folder.root), realPack, dispatcher, HoyolabClient(site), SessionStore(folder.root, PlainVault), network, data)
+        settle()
+        assertTrue(app.now.data.checking)
+        app.importFile(exportGood(sampleAccount)); settle()
+        assertEquals(12, app.now.account.characters.size)
+        app.loggedIn(LOGIN); settle()
+        assertNotNull(app.now.hoyolab.lastSync)
+    }
+
+    @Test fun `teams with a character the new data lacks are dropped at once`() {
+        AccountStore(folder.root).save(sampleAccount)
+        data.found = null
+        val app = start()
+        assertTrue(app.now.search!!.teams.any { t -> t.members.any { it.key == "Bennett" } })
+        data.found = Found(realPack.copy(version = "less", builds = realPack.builds - "Bennett"), null, false)
+        var steps = 0
+        val shown = mutableListOf<Boolean>()
+        val watching = CoroutineScope(UnconfinedTestDispatcher(scheduler)).launch {
+            app.state.collect { now ->
+                if (app.pack.version != "less") return@collect
+                steps++
+                val teams = now.search?.teams.orEmpty() + listOfNotNull(now.abyss?.first, now.abyss?.second)
+                shown += teams.any { t -> t.members.any { it.key == "Bennett" } }
+            }
+        }
+        app.checkForData(); settle()
+        watching.cancel()
+        assertTrue(steps > 1)
+        assertFalse(true in shown)
+        assertNotNull(app.now.abyss)
+    }
+
+    @Test fun `an important message is not replaced by the data update`() {
+        java.io.File(folder.root, "account.json").writeText("{")
+        data.found = Found(newerPack, null, false)
+        val app = start()
+        assertEquals("new", app.pack.version)
+        assertTrue(app.now.message!!, "damaged" in app.now.message!!)
     }
 }

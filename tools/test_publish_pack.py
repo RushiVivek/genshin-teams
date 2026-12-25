@@ -20,7 +20,7 @@ class PublishPackTest(unittest.TestCase):
         file.write_bytes(content)
 
     def publish(self, app=None, **changes):
-        return publish_pack.publish({**self.pack, **changes}, self.art, self.data, app)
+        return publish_pack.publish({**self.pack, **changes}, self.art, self.data, app, allow_removals=True)
 
     def latest(self):
         return json.loads((self.data / "latest.json").read_text())
@@ -53,6 +53,15 @@ class PublishPackTest(unittest.TestCase):
         self.assertEqual(self.latest()["built"], 200)
         self.assertEqual(json.loads((self.data / "pack.json").read_text())["built"], 200)
         self.assertEqual([p.name for p in (self.data / "art").rglob("*.webp")], ["Sword.webp"])
+
+    def test_lost_pictures_are_refused(self):
+        self.publish()
+        (self.art / "character/Bennett.webp").unlink()
+        self.picture("item/Sword", b"two")
+        before = (self.data / "latest.json").read_bytes()
+        with self.assertRaises(SystemExit):
+            publish_pack.publish({**self.pack, "built": 200}, self.art, self.data, None)
+        self.assertEqual((self.data / "latest.json").read_bytes(), before)
 
     def test_a_new_app_version_keeps_the_data(self):
         self.publish()

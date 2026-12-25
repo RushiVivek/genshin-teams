@@ -33,7 +33,7 @@ Needs JDK 21 and the Android SDK.
 
 New characters, weapons, sets, builds and pictures reach the app by themselves. Every day, [a job](.github/workflows/data.yml) builds them
 from Genshin Optimizer and Genshin Rater, checks them and publishes them to the [`data`](../../tree/data) branch. The app looks there when
-it opens. If a check fails, nothing is published and GitHub emails the owner of this repository.
+it starts, and when you ask it to in Settings. If a check fails, nothing is published and GitHub emails the owner of this repository.
 
 If something was removed on purpose, start the job by hand under Actions and allow removals.
 

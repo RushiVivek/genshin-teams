@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val updater by lazy {
+        val assets = applicationContext.assets // the updater outlives this activity
         DataUpdater(
             downloadedData(applicationContext), { assets.open("pack.json").use { it.readBytes().decodeToString() } },
             listOf("character", "card", "item").flatMapTo(HashSet()) { folder -> assets.list("art/$folder").orEmpty().map { "$folder/${it.removeSuffix(".webp")}" } },

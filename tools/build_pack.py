@@ -128,6 +128,9 @@ def build(go, rater, knowledge, version, built):
 
     with open(rater / "internal/data/compatibility.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.reader(file))
+    for key in dict.fromkeys(rows[0][1:] + [row[0] for row in rows[1:] if row]):
+        if key and key not in characters:
+            report.append(f"Pair scores: unknown {key}")
     pair_scores = {}
     for row in rows[1:]:
         if row and row[0] in characters:

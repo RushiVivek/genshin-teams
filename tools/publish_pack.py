@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puts a new pack and its pictures into a checkout of the data branch, if anything changed.
 
-    python3 tools/publish_pack.py --pack FILE --art DIR --data DIR [--app VERSION]
+    python3 tools/publish_pack.py --pack FILE --art DIR --data DIR [--app VERSION] [--allow-removals]
 
 Prints "changed" or "unchanged".
 """
@@ -26,7 +26,7 @@ def read(file):
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
 
 
-def publish(pack, art, data, app):
+def publish(pack, art, data, app, allow_removals=False):
     """[app] is the newest released app version, or None."""
     art, data = Path(art), Path(data)
     pictures = {f.relative_to(art).with_suffix("").as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()[:16] for f in sorted(art.rglob("*.webp"))}
@@ -37,6 +37,9 @@ def publish(pack, art, data, app):
             return False
         (data / "latest.json").write_bytes(dump({**latest, "app": app}))
         return True
+    lost = (read(data / "art.json") or {}).keys() - pictures.keys()
+    if lost and not allow_removals:
+        raise SystemExit(f"Pictures gone: {sorted(lost)}")
     shutil.rmtree(data / "art", ignore_errors=True)
     shutil.copytree(art, data / "art")
     files = {"pack": dump(pack), "art": dump(pictures)}
@@ -54,8 +57,9 @@ def main():
     for name in ("pack", "art", "data"):
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--app", default="")
+    parser.add_argument("--allow-removals", action="store_true")
     args = parser.parse_args()
-    changed = publish(read(Path(args.pack)), args.art, args.data, args.app.removeprefix("v") or None)
+    changed = publish(read(Path(args.pack)), args.art, args.data, args.app.removeprefix("v") or None, args.allow_removals)
     print("changed" if changed else "unchanged")
 
 

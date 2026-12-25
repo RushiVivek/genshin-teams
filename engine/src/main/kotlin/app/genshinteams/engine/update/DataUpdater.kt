@@ -25,6 +25,7 @@ object WebDownload : Download {
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", "genshin-teams") // Android's own names the phone
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${connection.responseCode}")
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(16 * 1024)
@@ -61,7 +62,7 @@ fun isNewer(a: String, b: String): Boolean {
 
 /**
  * Keeps the newest game data in [dir]. [shipped] reads the pack inside the app, and [shippedPictures] are the pictures
- * inside it, such as "character/Bennett". All calls block, and only one may run at a time.
+ * inside it, such as "character/Bennett". All calls block, and checks run one at a time.
  */
 class DataUpdater(private val dir: File, private val shipped: () -> String, private val shippedPictures: Set<String>, private val download: Download) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -84,12 +85,12 @@ class DataUpdater(private val dir: File, private val shipped: () -> String, priv
     }
 
     /** Downloads what is newer than [current]. Throws IOException when that fails; the data in use stays as it was. */
-    fun check(current: Pack): Found {
+    fun check(current: Pack): Found = synchronized(LOCK) {
         val latest = readable { json.decodeFromString(Latest.serializer(), download.get("$DATA_SITE/latest.json", SMALL).decodeToString()) }
-        if (latest.schema > PACK_SCHEMA) return Found(null, latest.app, appTooOld = true)
+        if (latest.schema > PACK_SCHEMA) return@synchronized Found(null, latest.app, appTooOld = true)
         val pack = if (latest.built > current.built) fetchPack(latest) else null
         if (latest.built >= current.built && !(picturesDone.exists() && picturesDone.readText() == "${latest.built}")) fetchPictures(latest)
-        return Found(pack, latest.app, appTooOld = false)
+        Found(pack, latest.app, appTooOld = false)
     }
 
     private fun fetchPack(latest: Latest): Pack {
@@ -107,15 +108,16 @@ class DataUpdater(private val dir: File, private val shipped: () -> String, priv
             val list = download.get("$DATA_SITE/art.json", LARGE)
             if (sha256(list) != latest.artSha256) return
             val pictures = readable { json.decodeFromString<Map<String, String>>(list.decodeToString()) }
-            var complete = true
+            var failures = 0
             for ((path, hash) in pictures) {
+                if (failures == GIVE_UP) break
                 if (!PICTURE.matches(path) || path in shippedPictures || picture(path).exists()) continue
                 try {
                     val bytes = download.get("$DATA_SITE/art/$path.webp", MEDIUM)
-                    if (sha256(bytes).startsWith(hash)) write(picture(path), bytes) else complete = false
-                } catch (e: IOException) { complete = false }
+                    if (sha256(bytes).startsWith(hash)) write(picture(path), bytes) else failures++
+                } catch (e: IOException) { failures++ }
             }
-            if (complete) write(picturesDone, "${latest.built}".toByteArray())
+            if (failures == 0) write(picturesDone, "${latest.built}".toByteArray())
         } catch (e: IOException) { /* next time */ }
     }
 
@@ -136,6 +138,9 @@ class DataUpdater(private val dir: File, private val shipped: () -> String, priv
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {
+        /** Closing and opening the app quickly can start a second check. */
+        val LOCK = Any()
+        const val GIVE_UP = 3
         const val SMALL = 100_000
         const val MEDIUM = 1_000_000
         const val LARGE = 10_000_000

@@ -39,9 +39,9 @@ If a check fails, nothing is published and GitHub emails the owner. A person can
 5. An app update ships newer data than was downloaded.
 
 ## Tasks
-- [ ] **1. Publishing tool** (`tools/publish_pack.py`) and the pack's `built` time.
-- [ ] **2. Pack check** (`NewPackTest`) and the job (`.github/workflows/data.yml`).
-- [ ] **3. Updater** (`engine/update/DataUpdater.kt`).
-- [ ] **4. App**: check on opening, live switch, downloaded pictures, Settings.
-- [ ] **5. Run the real job, and update a copy of the app from it.**
-- [ ] **6. Review, fixes, test build.**
+- [x] **1. Publishing tool** (`tools/publish_pack.py`) and the pack's `built` time.
+- [x] **2. Pack check** (`NewPackTest`) and the job (`.github/workflows/data.yml`).
+- [x] **3. Updater** (`engine/update/DataUpdater.kt`).
+- [x] **4. App**: check on opening, live switch, downloaded pictures, Settings.
+- [x] **5. Run the real job, and update a copy of the app from it.**
+- [x] **6. Review, fixes, test build.**

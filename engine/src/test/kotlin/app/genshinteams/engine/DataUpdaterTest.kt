@@ -88,6 +88,13 @@ class DataUpdaterTest {
         assertTrue(updater.picture("character/Danica").exists())
     }
 
+    @Test fun `pictures stop after a few failures`() {
+        publish(5, (1..20).associate { "item/Sword$it" to "x$it" })
+        site.keys.removeAll { it.startsWith("art/") }
+        assertEquals("build 5", updater.check(updater.current()).pack?.version)
+        assertEquals(3, asked.count { it.startsWith("art/") })
+    }
+
     @Test fun `strange picture names are never written`() {
         publish(5, mapOf("../account" to "bad", "character/../../x" to "bad", "/etc/x" to "bad", "character/Ok" to "good"))
         updater.check(updater.current())
@@ -113,8 +120,10 @@ class DataUpdaterTest {
     }
 
     @Test fun `real downloads stop at errors and at the size limit`() {
+        val agents = mutableSetOf<String?>()
         val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { x ->
+            agents += x.requestHeaders.getFirst("User-Agent")
             x.sendResponseHeaders(if (x.requestURI.path == "/gone") 404 else 200, 0)
             x.responseBody.use { it.write(ByteArray(100)) }
         }
@@ -124,6 +133,7 @@ class DataUpdaterTest {
             assertEquals(100, WebDownload.get("$base/ok", 100).size)
             assertFailsWith<IOException> { WebDownload.get("$base/ok", 99) }
             assertFailsWith<IOException> { WebDownload.get("$base/gone", 100) }
+            assertEquals(setOf<String?>("genshin-teams"), agents, "the default names the phone")
         } finally {
             server.stop(0)
         }
